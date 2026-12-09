@@ -77,6 +77,7 @@ export interface MintCheckReport {
     lastUpdatedAt: string | null;
     list: HolderEntry[];
   };
+  ohlcv24h: number[];
   checks: SafetyCheckItem[];
   citations: {
     label: string;

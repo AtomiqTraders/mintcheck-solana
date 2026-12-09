@@ -36,7 +36,7 @@ export async function GET(req: NextRequest) {
       {
         type: "action",
         icon: fallbackIcon,
-        title: "MintCheck — Pre-Swap Solana Token Safety",
+        title: "Veto — Pre-Swap Solana Token Safety",
         description:
           "Paste any Solana token mint to verify mint/freeze authorities, pool liquidity, and whale concentration (Powered by Coingecko API + Solana RPC).",
         label: "Check Token",
@@ -90,7 +90,7 @@ export async function GET(req: NextRequest) {
       {
         type: "action",
         icon,
-        title: `MintCheck: ${report.token.symbol} — ${report.verdict.replace("_", " ")} (${report.score}/100)`,
+        title: `Veto: ${report.token.symbol} — ${report.verdict.replace("_", " ")} (${report.score}/100)`,
         description: `${report.summary} Liquidity: ${fmtUsdShort(report.token.totalReserveUsd)} | Mint Auth: ${mintAuthLabel} | Freeze Auth: ${freezeAuthLabel} | Top Non-LP Whale: ${whaleLabel}. Data powered by Coingecko API & Solana RPC.`,
         label: `Sign ${report.verdict.replace("_", " ")} Receipt`,
         links: {
@@ -157,7 +157,7 @@ export async function POST(req: NextRequest) {
     );
     const { blockhash } = await connection.getLatestBlockhash("confirmed");
 
-    const memoText = `MintCheck|mint=${mint}|sym=${report.token.symbol}|verdict=${report.verdict}|score=${report.score}|liq=${Math.round(report.token.totalReserveUsd ?? 0)}|ts=${report.checkedAt}`;
+    const memoText = `Veto|mint=${mint}|sym=${report.token.symbol}|verdict=${report.verdict}|score=${report.score}|liq=${Math.round(report.token.totalReserveUsd ?? 0)}|ts=${report.checkedAt}`;
 
     const ix = new TransactionInstruction({
       programId: MEMO_PROGRAM_ID,
@@ -177,7 +177,7 @@ export async function POST(req: NextRequest) {
       {
         type: "transaction",
         transaction: serialized,
-        message: `MintCheck ${report.verdict.replace("_", " ")} (${report.score}/100) for ${report.token.symbol} — records a zero-transfer Solana Memo receipt.`,
+        message: `Veto ${report.verdict.replace("_", " ")} (${report.score}/100) for ${report.token.symbol} — records a zero-transfer Solana Memo receipt.`,
       },
       { headers: ACTION_HEADERS }
     );

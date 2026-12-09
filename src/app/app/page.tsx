@@ -1,5 +1,5 @@
 import { Suspense } from "react";
-import MintCheckApp from "@/components/MintCheckApp";
+import VetoScanner from "@/components/scanner/VetoScanner";
 
 async function AppLoader({
   searchParams,
@@ -8,11 +8,7 @@ async function AppLoader({
 }) {
   const params = await searchParams;
   const initialMint = typeof params.mint === "string" ? params.mint : undefined;
-  return (
-    <div className="min-h-screen bg-[#070B14] text-slate-100">
-      <MintCheckApp initialMint={initialMint} />
-    </div>
-  );
+  return <VetoScanner initialMint={initialMint} />;
 }
 
 export default function AppPage({
@@ -21,7 +17,7 @@ export default function AppPage({
   searchParams: Promise<{ mint?: string }>;
 }) {
   return (
-    <Suspense fallback={<div className="min-h-screen bg-[#070B14]" />}>
+    <Suspense fallback={<div className="min-h-screen bg-[#F5F2FF]" />}>
       <AppLoader searchParams={searchParams} />
     </Suspense>
   );

@@ -484,6 +484,7 @@ export function buildMintCheckReport(
           : null,
       list: holderList,
     },
+    ohlcv24h: cg.ohlcv24h,
     checks,
     citations: [
       {

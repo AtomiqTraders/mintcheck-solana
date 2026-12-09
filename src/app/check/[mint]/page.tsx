@@ -1,5 +1,5 @@
 import { Suspense } from "react";
-import MintCheckApp from "@/components/MintCheckApp";
+import VetoScanner from "@/components/scanner/VetoScanner";
 
 async function MintRouteLoader({
   params,
@@ -7,11 +7,7 @@ async function MintRouteLoader({
   params: Promise<{ mint: string }>;
 }) {
   const { mint } = await params;
-  return (
-    <div className="min-h-screen bg-[#070B14] text-slate-100">
-      <MintCheckApp initialMint={decodeURIComponent(mint)} />
-    </div>
-  );
+  return <VetoScanner initialMint={decodeURIComponent(mint)} />;
 }
 
 export default function CheckMintPage({
@@ -20,7 +16,7 @@ export default function CheckMintPage({
   params: Promise<{ mint: string }>;
 }) {
   return (
-    <Suspense fallback={<div className="min-h-screen bg-[#070B14]" />}>
+    <Suspense fallback={<div className="min-h-screen bg-[#F5F2FF]" />}>
       <MintRouteLoader params={params} />
     </Suspense>
   );

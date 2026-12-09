@@ -29,6 +29,7 @@ export interface CGTokenBundle {
   tokenData: Record<string, unknown> | null;
   tokenInfo: Record<string, unknown> | null;
   topHolders: Record<string, unknown> | null;
+  ohlcv24h: number[];
   fetchedAt: string;
 }
 
@@ -50,10 +51,23 @@ export async function fetchCoinGeckoTokenBundle(
     ),
   ]);
 
+  const inc = (tokenRes.data as { included?: Array<{ type?: string; attributes?: { address?: string } }> } | null)?.included;
+  const poolAddr = inc?.find((i) => i.type === "pool")?.attributes?.address;
+  let ohlcv24h: number[] = [];
+  if (poolAddr) {
+    const oRes = await cgFetch<{ data?: { attributes?: { ohlcv_list?: number[][] } } }>(
+      `/onchain/networks/solana/pools/${encodeURIComponent(poolAddr)}/ohlcv/hour?aggregate=1&limit=24`
+    );
+    const list = oRes.data?.data?.attributes?.ohlcv_list;
+    if (Array.isArray(list)) {
+      ohlcv24h = [...list].reverse().map((r) => Number(r[4])).filter((n) => Number.isFinite(n));
+    }
+  }
   return {
     tokenData: tokenRes.data,
     tokenInfo: infoRes.data,
     topHolders: holdersRes.data,
+    ohlcv24h,
     fetchedAt,
   };
 }
