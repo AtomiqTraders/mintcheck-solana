@@ -1,13 +1,24 @@
 import type { Metadata } from "next";
-import { Inter } from "next/font/google";
+import { Plus_Jakarta_Sans, JetBrains_Mono } from "next/font/google";
 import "./globals.css";
 
-const inter = Inter({ subsets: ["latin"] });
+const jakarta = Plus_Jakarta_Sans({
+  subsets: ["latin"],
+  weight: ["400", "500", "600", "700", "800"],
+  variable: "--font-jakarta",
+});
+
+const mono = JetBrains_Mono({
+  subsets: ["latin"],
+  weight: ["400", "500", "600"],
+  variable: "--font-mono",
+});
 
 export const metadata: Metadata = {
-  title: "MintCheck — Pre-Swap Solana Token Safety",
+  title: "Veto — Pre-Swap Solana Token Safety & Blinks",
   description:
-    "Instant plain-English Solana token risk checks backed by live CoinGecko Onchain API data and direct Solana RPC authority audits.",
+    "Check mint authorities, DEX liquidity, and whale concentration on any Solana token in seconds. Powered by CoinGecko Onchain API and Solana RPC.",
+  icons: { icon: "/icon.svg" },
 };
 
 export default function RootLayout({
@@ -16,10 +27,8 @@ export default function RootLayout({
   children: React.ReactNode;
 }>) {
   return (
-    <html lang="en" className="dark">
-      <body
-        className={`${inter.className} min-h-screen bg-[#070B14] text-slate-100 antialiased selection:bg-emerald-500/30`}
-      >
+    <html lang="en" className={`${jakarta.variable} ${mono.variable}`}>
+      <body className="min-h-screen bg-[#F5F2FF] font-sans text-[#141416] antialiased selection:bg-[#AB9FF2]/40">
         {children}
       </body>
     </html>
