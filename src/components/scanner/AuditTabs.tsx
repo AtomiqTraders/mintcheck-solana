@@ -63,7 +63,7 @@ export default function AuditTabs({ report }: { report: MintCheckReport }) {
             transition={{ duration: 0.16 }}
             className="divide-y divide-black/5"
           >
-            {report.checks.map((c) => {
+            {report.checks.map((c, i) => {
               const pill =
                 c.status === "pass"
                   ? "bg-emerald-500/12 text-emerald-700"
@@ -74,7 +74,7 @@ export default function AuditTabs({ report }: { report: MintCheckReport }) {
                       : "bg-black/5 text-black/65";
 
               return (
-                <div key={c.id} className="py-3.5 first:pt-0 last:pb-0">
+                <motion.div key={c.id} initial={{ opacity: 0, x: -10 }} animate={{ opacity: 1, x: 0 }} transition={{ duration: 0.24, delay: i * 0.04 }} className="py-3.5 first:pt-0 last:pb-0">
                   <div className="flex items-center justify-between gap-2">
                     <span className="flex items-center gap-1.5 text-xs font-extrabold text-[#141416]">
                       {c.id.includes("authority") ? (
@@ -95,7 +95,7 @@ export default function AuditTabs({ report }: { report: MintCheckReport }) {
                   <p className="mt-1 text-xs leading-relaxed text-black/60">
                     {c.explanation}
                   </p>
-                </div>
+                </motion.div>
               );
             })}
           </motion.div>

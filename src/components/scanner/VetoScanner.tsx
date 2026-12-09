@@ -17,6 +17,8 @@ import {
   ShieldAlert,
 } from "lucide-react";
 import { VetoWordmark } from "@/components/VetoLogo";
+import { AnimatedNumber, ScrollProgressBar } from "@/components/MotionPrimitives";
+import ScanLoader from "@/components/scanner/ScanLoader";
 import Sparkline from "@/components/scanner/Sparkline";
 import TelemetryCard from "@/components/scanner/TelemetryCard";
 import AuditTabs from "@/components/scanner/AuditTabs";
@@ -144,6 +146,7 @@ export default function VetoScanner({ initialMint }: { initialMint?: string }) {
 
   return (
     <div className="min-h-screen bg-[#F5F2FF] text-[#141416]">
+      <ScrollProgressBar />
       <div className="mx-auto flex min-h-screen max-w-xl flex-col px-4 py-5 sm:px-6">
         {/* Top Floating Bar */}
         <header className="mb-5 flex items-center justify-between rounded-full border border-black/5 bg-white/85 px-4 py-2.5 shadow-sm backdrop-blur-md">
@@ -211,19 +214,7 @@ export default function VetoScanner({ initialMint }: { initialMint?: string }) {
         )}
 
         {/* Loading State */}
-        {loading && (
-          <div className="mb-6 rounded-[32px] bg-white p-6 shadow-sm">
-            <div className="flex items-center gap-3">
-              <Loader2 className="h-5 w-5 animate-spin text-[#6B5CE7]" />
-              <p className="text-sm font-bold text-[#141416]">
-                Auditing Solana RPC &amp; CoinGecko pools...
-              </p>
-            </div>
-            <div className="mt-4 h-2 w-full overflow-hidden rounded-full bg-[#F5F2FF]">
-              <div className="h-full w-1/2 animate-pulse rounded-full bg-[#AB9FF2]" />
-            </div>
-          </div>
-        )}
+        {loading && <ScanLoader />}
 
         {/* Active Safety Report */}
         {report && !loading && (
@@ -286,7 +277,7 @@ export default function VetoScanner({ initialMint }: { initialMint?: string }) {
                     {style.label}
                   </span>
                   <p className="mt-1 font-mono text-xs font-extrabold text-[#141416]">
-                    {report.score}/100
+                    <AnimatedNumber value={report.score} />/100
                   </p>
                 </div>
               </div>
