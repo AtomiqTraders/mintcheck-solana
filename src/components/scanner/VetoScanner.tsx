@@ -112,12 +112,13 @@ export default function VetoScanner({ initialMint }: { initialMint?: string }) {
   };
 
   const origin = typeof window !== "undefined" ? window.location.origin : "";
-  const blinkInspectorUrl =
+  const blinkActionUrl =
     report && origin
-      ? `https://www.blinks.xyz/inspector?url=${encodeURIComponent(
-          `${origin}/api/actions/check?mint=${report.mint}`
-        )}`
-      : null;
+      ? `${origin}/api/actions/check/${encodeURIComponent(report.mint)}`
+      : "";
+  const blinkInspectorUrl = blinkActionUrl
+    ? `https://dial.to/?action=${encodeURIComponent(`solana-action:${blinkActionUrl}`)}`
+    : null;
 
   const style =
     report?.verdict === "SAFE"
@@ -236,46 +237,50 @@ export default function VetoScanner({ initialMint }: { initialMint?: string }) {
             {/* Hero Verdict Card */}
             <section className="rounded-[32px] border border-black/5 bg-white p-5 shadow-[0_20px_60px_-20px_rgba(20,20,22,0.14)] sm:p-6">
               <div className="flex items-start justify-between gap-3">
-                <div className="flex items-center gap-3">
+                <div className="flex min-w-0 flex-1 items-center gap-3">
                   {report.token.imageUrl ? (
                     // eslint-disable-next-line @next/next/no-img-element
                     <img
                       src={report.token.imageUrl}
                       alt={report.token.symbol}
-                      className="h-12 w-12 rounded-full bg-[#F5F2FF] object-cover"
+                      className="h-11 w-11 shrink-0 rounded-full bg-[#F5F2FF] object-cover"
                     />
                   ) : (
-                    <div className="flex h-12 w-12 items-center justify-center rounded-full bg-[#F5F2FF] text-sm font-extrabold">
+                    <div className="flex h-11 w-11 shrink-0 items-center justify-center rounded-full bg-[#F5F2FF] text-xs font-extrabold">
                       {report.token.symbol.slice(0, 3)}
                     </div>
                   )}
-                  <div>
-                    <div className="flex items-center gap-1.5">
-                      <h1 className="text-lg font-extrabold tracking-[-0.03em] text-[#141416]">
-                        {report.token.name}
-                      </h1>
-                      <span className="text-xs font-bold text-black/40 uppercase">
+                  <div className="min-w-0 flex-1">
+                    <h1 className="truncate text-base font-extrabold tracking-[-0.03em] text-[#141416] sm:text-lg">
+                      {report.token.name}
+                    </h1>
+                    <div className="mt-0.5 flex flex-wrap items-center gap-x-1.5 gap-y-0.5">
+                      <span className="max-w-[96px] truncate text-[11px] font-bold text-black/45 uppercase">
                         ${report.token.symbol}
                       </span>
+                      <span className="text-black/25">·</span>
+                      <button
+                        type="button"
+                        onClick={() => copyText("mint", report.mint)}
+                        className="inline-flex items-center gap-1 font-mono text-[11px] text-black/50 hover:text-[#141416]"
+                      >
+                        <span>{shortAddr(report.mint)}</span>
+                        {copied === "mint" ? (
+                          <Check className="h-3 w-3 shrink-0 text-emerald-600" />
+                        ) : (
+                          <Copy className="h-3 w-3 shrink-0" />
+                        )}
+                      </button>
+                      <span className="rounded-md bg-[#F5F2FF] px-1.5 py-0.5 font-mono text-[9px] font-bold text-black/55">
+                        {report.solana.program === "spl-token-2022" ? "Token-2022" : "SPL"}
+                      </span>
                     </div>
-                    <button
-                      type="button"
-                      onClick={() => copyText("mint", report.mint)}
-                      className="inline-flex items-center gap-1 font-mono text-[11px] text-black/45 hover:text-[#141416]"
-                    >
-                      {shortAddr(report.mint)} · {report.solana.program}
-                      {copied === "mint" ? (
-                        <Check className="h-3 w-3 text-emerald-600" />
-                      ) : (
-                        <Copy className="h-3 w-3" />
-                      )}
-                    </button>
                   </div>
                 </div>
 
-                <div className="text-right">
+                <div className="shrink-0 text-right">
                   <span
-                    className={`inline-flex items-center gap-1 rounded-full px-3 py-1 text-xs font-extrabold ${style.pill}`}
+                    className={`inline-flex items-center gap-1 whitespace-nowrap rounded-full px-2.5 py-1 text-[11px] font-extrabold sm:px-3 sm:text-xs ${style.pill}`}
                   >
                     {style.icon}
                     {style.label}
@@ -364,23 +369,20 @@ export default function VetoScanner({ initialMint }: { initialMint?: string }) {
               </div>
 
               {/* Action Row */}
-              <div className="mt-4 flex flex-wrap gap-2">
+              <div className="mt-4 flex items-center gap-2">
                 <button
                   type="button"
                   onClick={() =>
-                    copyText(
-                      "blink",
-                      `solana-action:${origin}/api/actions/check?mint=${report.mint}`
-                    )
+                    copyText("blink", blinkInspectorUrl || `solana-action:${blinkActionUrl}`)
                   }
-                  className="inline-flex flex-1 items-center justify-center gap-1.5 rounded-full bg-[#141416] px-4 py-2.5 text-xs font-bold text-white transition hover:bg-black"
+                  className="inline-flex flex-1 items-center justify-center gap-1.5 rounded-full bg-[#141416] whitespace-nowrap px-3.5 py-2.5 text-xs font-bold text-white transition hover:bg-black"
                 >
                   {copied === "blink" ? (
                     <Check className="h-3.5 w-3.5 text-emerald-400" />
                   ) : (
                     <Share2 className="h-3.5 w-3.5 text-[#AB9FF2]" />
                   )}
-                  {copied === "blink" ? "Blink Copied" : "Copy Solana Blink"}
+                  {copied === "blink" ? "Copied" : "Copy Blink"}
                 </button>
 
                 {blinkInspectorUrl && (
@@ -388,7 +390,7 @@ export default function VetoScanner({ initialMint }: { initialMint?: string }) {
                     href={blinkInspectorUrl}
                     target="_blank"
                     rel="noreferrer"
-                    className="inline-flex items-center gap-1 rounded-full bg-[#AB9FF2] px-4 py-2.5 text-xs font-bold text-[#141416] transition hover:brightness-95"
+                    className="inline-flex items-center gap-1 rounded-full bg-[#AB9FF2] whitespace-nowrap px-3.5 py-2.5 text-xs font-bold text-[#141416] transition hover:brightness-95"
                   >
                     Test Blink
                     <ExternalLink className="h-3.5 w-3.5" />
