@@ -1,0 +1,1 @@
+# mintcheck-solana
