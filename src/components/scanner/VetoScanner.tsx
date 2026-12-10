@@ -1,10 +1,10 @@
 "use client";
 
+import { useRouter } from "next/navigation";
 import { useEffect, useState, useCallback } from "react";
 import Link from "next/link";
 import { motion } from "motion/react";
-import {
-  Search,
+import { Search,
   Clipboard,
   Copy,
   Check,
@@ -14,8 +14,7 @@ import {
   Flame,
   ShieldCheck,
   AlertTriangle,
-  ShieldAlert,
-} from "lucide-react";
+  ShieldAlert, Scale } from "lucide-react";
 import { VetoWordmark } from "@/components/VetoLogo";
 import { AnimatedNumber, ScrollProgressBar } from "@/components/MotionPrimitives";
 import ScanLoader from "@/components/scanner/ScanLoader";
@@ -147,6 +146,49 @@ export default function VetoScanner({ initialMint }: { initialMint?: string }) {
             label: "HIGH RISK",
             icon: <ShieldAlert className="h-4 w-4" />,
           };
+
+  const router = useRouter();
+  const [copiedReceipt, setCopiedReceipt] = useState(false);
+  const [rivalInput, setRivalInput] = useState("");
+  const [rivalBusy, setRivalBusy] = useState(false);
+
+  const copyReceipt = async () => {
+    if (!report) return;
+    const liqStr = report.token.totalReserveUsd !== null ? `$${(report.token.totalReserveUsd / 1000).toFixed(1)}K` : "N/A";
+    const whaleStr = report.holders.topHolderNonLpPct !== null ? `${report.holders.topHolderNonLpPct.toFixed(1)}%` : "N/A";
+    const receipt = [
+      `Veto Receipt · $${report.token.symbol} (${report.verdict} · ${report.score}/100)`,
+      `Liq: ${liqStr} · Top Non-LP Whale: ${whaleStr}`,
+      `https://mintcheck-solana.vercel.app/check/${report.mint}`,
+    ].join("\n");
+    try {
+      await navigator.clipboard.writeText(receipt);
+      setCopiedReceipt(true);
+      setTimeout(() => setCopiedReceipt(false), 1800);
+    } catch {}
+  };
+
+  const launchQuickCompare = async (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!report) return;
+    const raw = rivalInput.trim();
+    if (!raw) return;
+    if (/^[1-9A-HJ-NP-Za-km-z]{32,44}$/.test(raw)) {
+      router.push(`/compare?a=${encodeURIComponent(report.mint)}&b=${encodeURIComponent(raw)}`);
+      return;
+    }
+    setRivalBusy(true);
+    try {
+      const res = await fetch(`/api/search?q=${encodeURIComponent(raw)}`);
+      const json = await res.json();
+      const topMint = json?.results?.[0]?.mint;
+      if (topMint) {
+        router.push(`/compare?a=${encodeURIComponent(report.mint)}&b=${encodeURIComponent(topMint)}`);
+      }
+    } finally {
+      setRivalBusy(false);
+    }
+  };
 
   return (
     <div className="min-h-screen bg-[#F5F2FF] text-[#141416]">
@@ -471,6 +513,33 @@ export default function VetoScanner({ initialMint }: { initialMint?: string }) {
                     Score Card
                     <ExternalLink className="h-3 w-3" />
                   </a>
+<div className="mt-3 flex flex-wrap items-center gap-2 border-t border-black/5 pt-3">
+  <button
+    type="button"
+    onClick={copyReceipt}
+    className="inline-flex items-center gap-1.5 rounded-full bg-[#141416] px-3.5 py-1.5 text-xs font-extrabold text-white hover:bg-black"
+  >
+    {copiedReceipt ? <Check className="h-3.5 w-3.5 text-emerald-400" /> : <Copy className="h-3.5 w-3.5" />}
+    {copiedReceipt ? "Copied Receipt" : "Copy Receipt"}
+  </button>
+  <form onSubmit={launchQuickCompare} className="flex flex-1 items-center gap-1.5 min-w-[180px]">
+    <Scale className="h-3.5 w-3.5 shrink-0 text-[#6B5CE7]" />
+    <input
+      type="text"
+      value={rivalInput}
+      onChange={(e) => setRivalInput(e.target.value)}
+      placeholder="Compare vs ticker or mint..."
+      className="w-full rounded-full border border-black/10 bg-[#F8F7FC] px-3 py-1 text-xs font-semibold text-[#141416] outline-none focus:border-[#AB9FF2]"
+    />
+    <button
+      type="submit"
+      disabled={rivalBusy}
+      className="shrink-0 rounded-full bg-[#F5F2FF] px-3 py-1 text-xs font-extrabold text-[#4C3DC9] hover:bg-[#EAE4FF] disabled:opacity-50"
+    >
+      {rivalBusy ? "..." : "VS"}
+    </button>
+  </form>
+</div>
 
                   <button
                     type="button"
