@@ -151,13 +151,19 @@ export default function VetoScanner({ initialMint }: { initialMint?: string }) {
           <Link href="/" aria-label="Back to Veto home">
             <VetoWordmark />
           </Link>
-          <div className="flex items-center gap-1 rounded-full bg-[#F5F2FF] p-1 text-xs font-bold">
-            <span className="rounded-full bg-white px-3 py-1 text-[#141416] shadow-xs">
+          <div className="flex items-center gap-0.5 rounded-full bg-[#F5F2FF] p-1 text-xs font-bold">
+            <span className="rounded-full bg-white px-2.5 py-1 text-[#141416] shadow-xs">
               Token
             </span>
             <Link
+              href="/radar"
+              className="rounded-full px-2.5 py-1 text-black/55 transition hover:text-[#141416]"
+            >
+              Radar
+            </Link>
+            <Link
               href="/wallet"
-              className="rounded-full px-3 py-1 text-black/55 transition hover:text-[#141416]"
+              className="rounded-full px-2.5 py-1 text-black/55 transition hover:text-[#141416]"
             >
               Wallet
             </Link>

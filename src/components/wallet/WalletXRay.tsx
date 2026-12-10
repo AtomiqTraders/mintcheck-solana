@@ -310,14 +310,20 @@ export default function WalletXRay({
           <Link href="/" aria-label="Veto home">
             <VetoWordmark />
           </Link>
-          <div className="flex items-center gap-1 rounded-full bg-[#F5F2FF] p-1 text-xs font-bold">
+          <div className="flex items-center gap-0.5 rounded-full bg-[#F5F2FF] p-1 text-xs font-bold">
             <Link
               href="/app"
-              className="rounded-full px-3 py-1 text-black/55 transition hover:text-[#141416]"
+              className="rounded-full px-2.5 py-1 text-black/55 transition hover:text-[#141416]"
             >
               Token
             </Link>
-            <span className="rounded-full bg-white px-3 py-1 text-[#141416] shadow-xs">
+            <Link
+              href="/radar"
+              className="rounded-full px-2.5 py-1 text-black/55 transition hover:text-[#141416]"
+            >
+              Radar
+            </Link>
+            <span className="rounded-full bg-white px-2.5 py-1 text-[#141416] shadow-xs">
               Wallet
             </span>
           </div>
