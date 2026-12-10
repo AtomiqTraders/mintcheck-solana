@@ -100,7 +100,7 @@ export async function POST(req: NextRequest) {
       const isRecentWallet =
         oldestBlockTime !== null && nowSec - oldestBlockTime < 48 * 3600;
       const isFresh =
-        txCount !== null && (txCount < 12 || isRecentWallet);
+        txCount !== null && txCount < 12 && (txCount <= 5 || isRecentWallet);
 
       tags[addr] = {
         isFresh,
