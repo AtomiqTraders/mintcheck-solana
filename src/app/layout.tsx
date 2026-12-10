@@ -1,5 +1,6 @@
 import type { Metadata, Viewport } from "next";
 import PwaRegister from "@/components/PwaRegister";
+import ThemeToggle from "@/components/ThemeToggle";
 import { Plus_Jakarta_Sans, JetBrains_Mono } from "next/font/google";
 import "./globals.css";
 
@@ -56,10 +57,14 @@ export default function RootLayout({
   children: React.ReactNode;
 }>) {
   return (
-    <html lang="en" className={`${jakarta.variable} ${mono.variable}`}>
+    <html lang="en" suppressHydrationWarning className={`${jakarta.variable} ${mono.variable}`}>
+      <head>
+        <script dangerouslySetInnerHTML={{ __html: `(function(){try{var t=localStorage.getItem("veto-theme");if(t==="dark"||(!t&&window.matchMedia("(prefers-color-scheme: dark)").matches)){document.documentElement.classList.add("dark");}}catch(e){}})();` }} />
+      </head>
       <body className="min-h-screen bg-[#F5F2FF] font-sans text-[#141416] antialiased selection:bg-[#AB9FF2]/40">
         <PwaRegister />
         {children}
+        <ThemeToggle />
       </body>
     </html>
   );

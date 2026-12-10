@@ -1,5 +1,7 @@
 @import "tailwindcss";
 
+@custom-variant dark (&:where(.dark, .dark *));
+
 @theme inline {
   --font-sans: var(--font-jakarta), ui-sans-serif, system-ui, sans-serif;
   --font-mono: var(--font-mono), ui-monospace, SFMono-Regular, monospace;
@@ -7,4 +9,91 @@
 
 html {
   scroll-behavior: smooth;
+}
+
+/* Smooth theme transitions */
+body {
+  transition: background-color 180ms ease, color 180ms ease;
+}
+
+/* Veto Obsidian-Violet Dark Theme */
+html.dark body {
+  background-color: #0b0a12;
+  color: #f4f3fa;
+}
+
+html.dark .bg-\[\#F5F2FF\],
+html.dark .bg-\[\#F5F2FF\]\/80,
+html.dark .bg-\[\#F5F2FF\]\/90 {
+  background-color: #12101d !important;
+}
+
+html.dark .bg-white,
+html.dark .bg-white\/95,
+html.dark .bg-white\/90,
+html.dark .bg-white\/85,
+html.dark .bg-white\/80,
+html.dark .bg-white\/70 {
+  background-color: #161424 !important;
+  border-color: rgba(255, 255, 255, 0.08) !important;
+}
+
+html.dark .bg-\[\#F8F7FC\] {
+  background-color: #1e1c30 !important;
+}
+
+html.dark .text-\[\#141416\] {
+  color: #f4f3fa !important;
+}
+
+html.dark .text-\[\#4C3DC9\] {
+  color: #b7adff !important;
+}
+
+html.dark .text-black\/70,
+html.dark .text-black\/65,
+html.dark .text-black\/60 {
+  color: rgba(244, 243, 250, 0.75) !important;
+}
+
+html.dark .text-black\/55,
+html.dark .text-black\/50,
+html.dark .text-black\/45,
+html.dark .text-black\/40 {
+  color: rgba(244, 243, 250, 0.52) !important;
+}
+
+html.dark .border-black\/5,
+html.dark .border-black\/10,
+html.dark .border-black\/\[0\.06\] {
+  border-color: rgba(255, 255, 255, 0.09) !important;
+}
+
+html.dark .divide-black\/5 > :not(:last-child) {
+  border-color: rgba(255, 255, 255, 0.08) !important;
+}
+
+html.dark .bg-black\/5 {
+  background-color: rgba(255, 255, 255, 0.08) !important;
+}
+
+html.dark .bg-\[\#141416\] {
+  background-color: #6b5ce7 !important;
+  color: #ffffff !important;
+}
+
+html.dark .text-emerald-700,
+html.dark .text-emerald-800 {
+  color: #6ee7b7 !important;
+}
+
+html.dark .text-amber-800,
+html.dark .text-amber-900 {
+  color: #fcd34d !important;
+}
+
+html.dark .text-rose-700,
+html.dark .text-rose-800,
+html.dark .text-rose-900 {
+  color: #fda4af !important;
 }

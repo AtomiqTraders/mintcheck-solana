@@ -21,6 +21,13 @@ function fmtUsd(val: number | null): string {
 
 export default function AuditTabs({ report }: { report: MintCheckReport }) {
   const [tab, setTab] = useState<TabId>("audit");
+  const [tabDir, setTabDir] = useState<number>(1);
+  const tabOrder: TabId[] = ["audit", "holders", "receipts"];
+  const switchTab = (next: TabId) => {
+    if (next === tab) return;
+    setTabDir(tabOrder.indexOf(next) > tabOrder.indexOf(tab) ? 1 : -1);
+    setTab(next);
+  };
   const [walletTags, setWalletTags] = useState<
     Record<string, { isFresh: boolean; isCreator: boolean; txCount: number | null }>
   >({});
@@ -62,7 +69,7 @@ export default function AuditTabs({ report }: { report: MintCheckReport }) {
           <button
             key={t.id}
             type="button"
-            onClick={() => setTab(t.id)}
+            onClick={() => switchTab(t.id)}
             className={`relative flex-1 rounded-full py-2 text-xs font-bold transition ${
               tab === t.id ? "text-[#141416]" : "text-black/45 hover:text-black"
             }`}
@@ -83,10 +90,10 @@ export default function AuditTabs({ report }: { report: MintCheckReport }) {
         {tab === "audit" && (
           <motion.div
             key="audit"
-            initial={{ opacity: 0, y: 6 }}
-            animate={{ opacity: 1, y: 0 }}
-            exit={{ opacity: 0, y: -6 }}
-            transition={{ duration: 0.16 }}
+            initial={{ opacity: 0, x: tabDir * 18 }}
+            animate={{ opacity: 1, x: 0 }}
+            exit={{ opacity: 0, x: tabDir * -18 }}
+            transition={{ type: "spring", stiffness: 420, damping: 34, mass: 0.8 }}
             className="divide-y divide-black/5"
           >
             {report.checks.map((c, i) => {
@@ -130,10 +137,10 @@ export default function AuditTabs({ report }: { report: MintCheckReport }) {
         {tab === "holders" && (
           <motion.div
             key="holders"
-            initial={{ opacity: 0, y: 6 }}
-            animate={{ opacity: 1, y: 0 }}
-            exit={{ opacity: 0, y: -6 }}
-            transition={{ duration: 0.16 }}
+            initial={{ opacity: 0, x: tabDir * 18 }}
+            animate={{ opacity: 1, x: 0 }}
+            exit={{ opacity: 0, x: tabDir * -18 }}
+            transition={{ type: "spring", stiffness: 420, damping: 34, mass: 0.8 }}
             className="divide-y divide-black/5"
           >
             {report.holders.list.length === 0 ? (
@@ -205,10 +212,10 @@ export default function AuditTabs({ report }: { report: MintCheckReport }) {
         {tab === "receipts" && (
           <motion.div
             key="receipts"
-            initial={{ opacity: 0, y: 6 }}
-            animate={{ opacity: 1, y: 0 }}
-            exit={{ opacity: 0, y: -6 }}
-            transition={{ duration: 0.16 }}
+            initial={{ opacity: 0, x: tabDir * 18 }}
+            animate={{ opacity: 1, x: 0 }}
+            exit={{ opacity: 0, x: tabDir * -18 }}
+            transition={{ type: "spring", stiffness: 420, damping: 34, mass: 0.8 }}
             className="space-y-2.5"
           >
             {report.citations.map((cit) => (
