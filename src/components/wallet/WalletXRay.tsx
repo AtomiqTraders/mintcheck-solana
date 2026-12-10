@@ -134,7 +134,14 @@ export default function WalletXRay({
 }) {
   const [input, setInput] = useState(initialAddress || "");
   const [report, setReport] = useState<WalletReport | null>(null);
-  const [tracked, setTracked] = useState<TrackedWalletEntry[]>(() => getTrackedWallets());
+  const [tracked, setTracked] = useState<TrackedWalletEntry[]>([]);
+  useEffect(() => {
+    setTracked(getTrackedWallets());
+  }, []);
+
+  useEffect(() => {
+    setTracked(getTrackedWallets());
+  }, []);
   const [loading, setLoading] = useState(Boolean(initialAddress));
   const [error, setError] = useState<string | null>(null);
   const [filter, setFilter] = useState<FilterTab>("all");
@@ -393,6 +400,56 @@ export default function WalletXRay({
           </motion.button>
         </form>
 
+        {tracked.length > 0 && (
+          <div className="mb-4 rounded-3xl border border-black/5 bg-white/85 p-3 shadow-2xs">
+            <div className="mb-2 flex items-center gap-1.5 px-1 text-[10px] font-extrabold tracking-wide text-[#6B5CE7] uppercase">
+              <Bookmark className="h-3 w-3" />
+              Tracked Wallets ({tracked.length})
+            </div>
+            <div className="flex flex-wrap gap-1.5">
+              {tracked.map((w) => (
+                <div
+                  key={w.address}
+                  className="inline-flex items-center gap-1 rounded-full border border-black/5 bg-[#F8F7FC] pl-2.5 pr-1.5 py-1 text-[11px] font-bold text-[#141416]"
+                >
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setInput(w.address);
+                      runScan(w.address);
+                    }}
+                    className="inline-flex items-center gap-1.5 hover:text-[#6B5CE7]"
+                  >
+                    <span className="font-mono">
+                      {w.address.slice(0, 4)}..{w.address.slice(-3)}
+                    </span>
+                    {w.netPnlUsd !== null && (
+                      <span
+                        className={`font-mono text-[10px] ${
+                          w.netPnlUsd >= 0 ? "text-emerald-700" : "text-rose-700"
+                        }`}
+                      >
+                        {w.netPnlUsd >= 0 ? "+" : "-"}$
+                        {Math.abs(w.netPnlUsd) >= 1000
+                          ? `${(Math.abs(w.netPnlUsd) / 1000).toFixed(1)}K`
+                          : Math.abs(w.netPnlUsd).toFixed(0)}
+                      </span>
+                    )}
+                  </button>
+                  <button
+                    type="button"
+                    title="Untrack wallet"
+                    onClick={() => setTracked(removeTrackedWallet(w.address))}
+                    className="rounded-full p-0.5 text-black/35 hover:bg-black/5 hover:text-rose-600"
+                  >
+                    <Trash2 className="h-3 w-3" />
+                  </button>
+                </div>
+              ))}
+            </div>
+          </div>
+        )}
+
         {/* Wallet Control Pill + Sample Wallets */}
         <div className="mb-4 flex flex-wrap items-center gap-2 px-1">
           <motion.button
@@ -559,6 +616,37 @@ export default function WalletXRay({
             transition={{ type: "spring", stiffness: 250, damping: 26 }}
             className="mb-8 space-y-4"
           >
+            <div className="flex items-center justify-between rounded-3xl border border-black/5 bg-white px-4 py-3 shadow-2xs">
+              <span className="font-mono text-xs font-bold text-black/60">
+                {report.address.slice(0, 6)}...{report.address.slice(-6)}
+              </span>
+              <button
+                type="button"
+                onClick={() =>
+                  setTracked(
+                    toggleTrackedWallet({
+                      address: report.address,
+                      label: `${report.address.slice(0, 4)}..${report.address.slice(-4)}`,
+                      netPnlUsd: report.pnl?.netPnlUsd ?? null,
+                      winRatePct: report.pnl?.winRatePct ?? null,
+                      tier: report.pnl?.tier ?? null,
+                      trackedAt: Date.now(),
+                    })
+                  )
+                }
+                className={`inline-flex items-center gap-1.5 rounded-full px-3.5 py-1.5 text-xs font-extrabold transition ${
+                  tracked.some((w) => w.address === report.address)
+                    ? "bg-[#AB9FF2]/30 text-[#4C3DC9]"
+                    : "bg-[#141416] text-white hover:bg-black"
+                }`}
+              >
+                <Bookmark className="h-3.5 w-3.5" />
+                {tracked.some((w) => w.address === report.address)
+                  ? "Tracking Wallet"
+                  : "Track Wallet"}
+              </button>
+            </div>
+
             <section className="rounded-[32px] border border-black/5 bg-white p-5 shadow-[0_20px_60px_-20px_rgba(20,20,22,0.14)] sm:p-6">
               <div className="flex items-start justify-between gap-3">
                 <div className="min-w-0">
