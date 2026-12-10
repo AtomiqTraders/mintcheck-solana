@@ -21,6 +21,13 @@ import ScanLoader from "@/components/scanner/ScanLoader";
 import type { WalletHolding } from "@/app/api/wallet/route";
 import type { WalletPnlSummary } from "@/lib/walletPnl";
 import WalletPnlCard from "@/components/wallet/WalletPnlCard";
+import { Bookmark, Trash2 } from "lucide-react";
+import {
+  getTrackedWallets,
+  removeTrackedWallet,
+  toggleTrackedWallet,
+  type TrackedWalletEntry,
+} from "@/lib/trackedWallets";
 
 type WalletReport = {
   address: string;
@@ -127,6 +134,7 @@ export default function WalletXRay({
 }) {
   const [input, setInput] = useState(initialAddress || "");
   const [report, setReport] = useState<WalletReport | null>(null);
+  const [tracked, setTracked] = useState<TrackedWalletEntry[]>(() => getTrackedWallets());
   const [loading, setLoading] = useState(Boolean(initialAddress));
   const [error, setError] = useState<string | null>(null);
   const [filter, setFilter] = useState<FilterTab>("all");

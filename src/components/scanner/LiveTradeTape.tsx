@@ -19,6 +19,8 @@ import {
 } from "lucide-react";
 import type { LiveTrade } from "@/app/api/trades/route";
 import type { TraderHoldingSnapshot } from "@/app/api/trades/holding/route";
+import { Bookmark } from "lucide-react";
+import { getTrackedWallets, toggleTrackedWallet, type TrackedWalletEntry } from "@/lib/trackedWallets";
 
 type TradesResponse = {
   updatedAt: string;
@@ -85,6 +87,7 @@ export default function LiveTradeTape({
   const [holdingLoading, setHoldingLoading] = useState<string | null>(null);
   const [holdingError, setHoldingError] = useState<string | null>(null);
   const [copiedSig, setCopiedSig] = useState<string | null>(null);
+  const [trackedWallets, setTrackedWallets] = useState<TrackedWalletEntry[]>(() => getTrackedWallets());
 
   const inflightRef = useRef(false);
 
@@ -537,7 +540,7 @@ export default function LiveTradeTape({
                                 )}
 
                                 {/* Footer Actions: Copy Tx + Open Full Wallet X-Ray inside Veto */}
-                                <div className="flex items-center justify-between gap-2 pt-1">
+                                <div className="flex flex-wrap items-center justify-between gap-2 pt-1">
                                   <button
                                     type="button"
                                     onClick={() => copySig(t.txHash)}
@@ -553,8 +556,35 @@ export default function LiveTradeTape({
                                       : `Tx ${t.txHash.slice(0, 6)}..`}
                                   </button>
 
-                                  <Link
-                                    href={`/wallet?address=${encodeURIComponent(t.trader)}`}
+                                  {t.trader && (
+                                      <button
+                                        type="button"
+                                        onClick={() =>
+                                          setTrackedWallets(
+                                            toggleTrackedWallet({
+                                              address: t.trader,
+                                              label: `${t.trader.slice(0, 4)}..${t.trader.slice(-3)}`,
+                                              netPnlUsd: snap.traderPnl?.netPnlUsd ?? null,
+                                              winRatePct: snap.traderPnl?.winRatePct ?? null,
+                                              tier: snap.traderPnl?.tier ?? null,
+                                              trackedAt: Date.now(),
+                                            })
+                                          )
+                                        }
+                                        className={`inline-flex items-center gap-1 rounded-full px-2.5 py-1 text-[10px] font-bold transition ${
+                                          trackedWallets.some((w) => w.address === t.trader)
+                                            ? "bg-[#AB9FF2]/30 text-[#4C3DC9]"
+                                            : "bg-white text-black/65 hover:text-[#141416]"
+                                        }`}
+                                      >
+                                        <Bookmark className="h-3 w-3" />
+                                        {trackedWallets.some((w) => w.address === t.trader)
+                                          ? "Tracked"
+                                          : "Track"}
+                                      </button>
+                                    )}
+                                    <Link
+                                      href={`/wallet?address=${encodeURIComponent(t.trader)}`}
                                     className="inline-flex items-center gap-1 rounded-full bg-[#141416] px-3 py-1 text-[10px] font-bold text-white transition hover:bg-black"
                                   >
                                     Full Wallet X-Ray
