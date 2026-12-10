@@ -24,6 +24,7 @@ import TelemetryCard from "@/components/scanner/TelemetryCard";
 import AuditTabs from "@/components/scanner/AuditTabs";
 import LiveTradeTape from "@/components/scanner/LiveTradeTape";
 import TickerSearchDropdown from "@/components/scanner/TickerSearchDropdown";
+import WatchlistBar from "@/components/scanner/WatchlistBar";
 import type { MintCheckReport, TrendingTokenItem } from "@/lib/types";
 
 const QUICK = [
@@ -210,6 +211,25 @@ export default function VetoScanner({ initialMint }: { initialMint?: string }) {
             {loading ? <Loader2 className="h-4 w-4 animate-spin" /> : "Check"}
           </button>
         </form>
+
+        <WatchlistBar
+          currentToken={
+            report
+              ? {
+                  mint: report.mint,
+                  symbol: report.token.symbol,
+                  name: report.token.name,
+                  score: report.score,
+                  verdict: report.verdict,
+                  savedAt: Date.now(),
+                }
+              : null
+          }
+          onSelect={(mint) => {
+            setInput(mint);
+            runCheck(mint);
+          }}
+        />
 
         {/* Quick Test Pills */}
         <div className="mb-5 flex flex-wrap items-center gap-1.5 px-1">

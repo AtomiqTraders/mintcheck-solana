@@ -1,4 +1,4 @@
-import { NextResponse } from "next/server";
+import { NextRequest, NextResponse } from "next/server";
 import { isValidSolanaAddress } from "@/lib/solana";
 
 const RPC_URL =
@@ -61,6 +61,7 @@ export type RadarLaunch = {
   priceUsd: number | null;
   liquidityUsd: number | null;
   volume1hUsd: number | null;
+  volume24hUsd: number | null;
   fdvUsd: number | null;
   priceChange1h: number | null;
   buys1h: number;
@@ -74,41 +75,74 @@ export type RadarLaunch = {
   flags: string[];
 };
 
-async function fetchCgNewPools() {
+async function fetchCgPools(mode: "new" | "gems") {
   const apiKey = process.env.COINGECKO_API_KEY || "";
-  const path =
-    "/onchain/networks/solana/new_pools?include=base_token,dex&include_gt_community_data=true&page=1";
-  const attempts: Array<{ url: string; headers: Record<string, string> }> = [];
+  const attempts: { url: string; headers: HeadersInit; sourceLabel: string }[] = [];
 
-  if (apiKey) {
+  if (mode === "gems") {
+    const megaPath =
+      "/onchain/pools/megafilter?networks=solana&checks=good_gt_score,has_social&reserve_in_usd_min=25000&h24_volume_usd_min=25000&sort=h6_trending&include=base_token,dex&page=1";
+    const fallbackPath =
+      "/onchain/networks/solana/trending_pools?include=base_token,dex&page=1";
+
+    if (apiKey) {
+      attempts.push({
+        url: `https://pro-api.coingecko.com/api/v3${megaPath}`,
+        headers: { "x-cg-pro-api-key": apiKey, Accept: "application/json" },
+        sourceLabel: "CoinGecko Megafilter (GT 75+ · Socials · $25K+ Liq)",
+      });
+      attempts.push({
+        url: `https://pro-api.coingecko.com/api/v3${fallbackPath}`,
+        headers: { "x-cg-pro-api-key": apiKey, Accept: "application/json" },
+        sourceLabel: "CoinGecko Trending Solana Pools",
+      });
+    }
     attempts.push({
-      url: `https://pro-api.coingecko.com/api/v3${path}`,
-      headers: { "x-cg-pro-api-key": apiKey, Accept: "application/json" },
-    });
-    attempts.push({
-      url: `https://api.coingecko.com/api/v3${path}`,
-      headers: { "x-cg-demo-api-key": apiKey, Accept: "application/json" },
+      url: `https://api.coingecko.com/api/v3${fallbackPath}`,
+      headers: apiKey
+        ? { "x-cg-demo-api-key": apiKey, Accept: "application/json" }
+        : { Accept: "application/json" },
+      sourceLabel: "CoinGecko Trending Solana Pools",
     });
   } else {
-    attempts.push({
-      url: `https://api.coingecko.com/api/v3${path}`,
-      headers: { Accept: "application/json" },
-    });
+    const newPath =
+      "/onchain/networks/solana/new_pools?include=base_token,dex&include_gt_community_data=true&page=1";
+    if (apiKey) {
+      attempts.push({
+        url: `https://pro-api.coingecko.com/api/v3${newPath}`,
+        headers: { "x-cg-pro-api-key": apiKey, Accept: "application/json" },
+        sourceLabel: "CoinGecko Live New Solana Pools",
+      });
+      attempts.push({
+        url: `https://api.coingecko.com/api/v3${newPath}`,
+        headers: { "x-cg-demo-api-key": apiKey, Accept: "application/json" },
+        sourceLabel: "CoinGecko Live New Solana Pools",
+      });
+    } else {
+      attempts.push({
+        url: `https://api.coingecko.com/api/v3${newPath}`,
+        headers: { Accept: "application/json" },
+        sourceLabel: "CoinGecko Live New Solana Pools",
+      });
+    }
   }
 
   for (const a of attempts) {
     try {
       const res = await fetch(a.url, { headers: a.headers, cache: "no-store" });
       if (!res.ok) continue;
-      return (await res.json()) as {
+      const body = (await res.json()) as {
         data?: CgPoolItem[];
         included?: CgIncludedItem[];
       };
+      if (body.data && body.data.length > 0) {
+        return { ...body, sourceLabel: a.sourceLabel };
+      }
     } catch {
       continue;
     }
   }
-  throw new Error("Could not fetch Solana new pools from CoinGecko.");
+  throw new Error("Could not fetch Solana pools from CoinGecko.");
 }
 
 async function fetchMintAccounts(mints: string[]) {
@@ -133,9 +167,11 @@ async function fetchMintAccounts(mints: string[]) {
   }
 }
 
-export async function GET() {
+export async function GET(req: NextRequest) {
+  const mode = req.nextUrl.searchParams.get("mode") === "gems" ? "gems" : "new";
+
   try {
-    const payload = await fetchCgNewPools();
+    const payload = await fetchCgPools(mode);
     const tokenMap = new Map<string, CgIncludedItem["attributes"]>();
     const dexMap = new Map<string, string>();
 
@@ -186,6 +222,7 @@ export async function GET() {
 
       const liquidityUsd = attr.reserve_in_usd ? Number(attr.reserve_in_usd) : null;
       const volume1hUsd = attr.volume_usd?.h1 ? Number(attr.volume_usd.h1) : null;
+      const volume24hUsd = attr.volume_usd?.h24 ? Number(attr.volume_usd.h24) : null;
       const fdvUsd = attr.fdv_usd ? Number(attr.fdv_usd) : null;
       const priceUsd = attr.base_token_price_usd
         ? Number(attr.base_token_price_usd)
@@ -251,6 +288,8 @@ export async function GET() {
           liquidityUsd !== null && Number.isFinite(liquidityUsd) ? liquidityUsd : null,
         volume1hUsd:
           volume1hUsd !== null && Number.isFinite(volume1hUsd) ? volume1hUsd : null,
+        volume24hUsd:
+          volume24hUsd !== null && Number.isFinite(volume24hUsd) ? volume24hUsd : null,
         fdvUsd: fdvUsd !== null && Number.isFinite(fdvUsd) ? fdvUsd : null,
         priceChange1h:
           priceChange1h !== null && Number.isFinite(priceChange1h)
@@ -268,6 +307,14 @@ export async function GET() {
       };
     });
 
+    // For Safe Gems, sort highest safety score first, then liquidity
+    if (mode === "gems") {
+      launches.sort((a, b) => {
+        if (b.score !== a.score) return b.score - a.score;
+        return (b.liquidityUsd || 0) - (a.liquidityUsd || 0);
+      });
+    }
+
     const summary = {
       total: launches.length,
       clean: launches.filter((l) => l.verdict === "CLEAN").length,
@@ -276,6 +323,8 @@ export async function GET() {
     };
 
     return NextResponse.json({
+      mode,
+      sourceLabel: payload.sourceLabel,
       updatedAt: new Date().toISOString(),
       rpcChecked: rpcRes.checked,
       summary,

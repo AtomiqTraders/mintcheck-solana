@@ -11,13 +11,19 @@ import {
   ShieldAlert,
   ArrowUpRight,
   Clock,
+  Sparkles,
 } from "lucide-react";
 import { VetoWordmark } from "@/components/VetoLogo";
 import { ScrollProgressBar } from "@/components/MotionPrimitives";
 import ScanLoader from "@/components/scanner/ScanLoader";
 import type { RadarLaunch } from "@/app/api/radar/route";
 
+type RadarMode = "new" | "gems";
+type RadarFilter = "all" | "clean" | "risk";
+
 type RadarPayload = {
+  mode: RadarMode;
+  sourceLabel?: string;
   updatedAt: string;
   rpcChecked: boolean;
   summary: {
@@ -29,8 +35,6 @@ type RadarPayload = {
   launches: RadarLaunch[];
 };
 
-type RadarFilter = "all" | "clean" | "risk";
-
 function fmtUsd(v: number | null): string {
   if (v === null) return "N/A";
   if (v >= 1_000_000) return `$${(v / 1_000_000).toFixed(2)}M`;
@@ -39,7 +43,7 @@ function fmtUsd(v: number | null): string {
 }
 
 function fmtAge(iso: string | null): string {
-  if (!iso) return "Just now";
+  if (!iso) return "Active";
   const mins = Math.max(0, Math.floor((Date.now() - Date.parse(iso)) / 60000));
   if (mins < 1) return "<1m ago";
   if (mins < 60) return `${mins}m ago`;
@@ -49,21 +53,22 @@ function fmtAge(iso: string | null): string {
 }
 
 export default function RugRadar() {
+  const [mode, setMode] = useState<RadarMode>("new");
   const [data, setData] = useState<RadarPayload | null>(null);
   const [loading, setLoading] = useState(true);
   const [refreshing, setRefreshing] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [filter, setFilter] = useState<RadarFilter>("all");
 
-  const loadFeed = useCallback(async (isRefresh = false) => {
+  const loadFeed = useCallback(async (targetMode: RadarMode, isRefresh = false) => {
     if (isRefresh) setRefreshing(true);
     else setLoading(true);
     setError(null);
     try {
-      const res = await fetch("/api/radar");
+      const res = await fetch(`/api/radar?mode=${targetMode}`);
       const json = await res.json();
       if (!res.ok) {
-        setError(json.error || "Could not load live Solana launches.");
+        setError(json.error || "Could not load live Solana pools.");
       } else {
         setData(json as RadarPayload);
       }
@@ -76,8 +81,9 @@ export default function RugRadar() {
   }, []);
 
   useEffect(() => {
-    loadFeed(false);
-  }, [loadFeed]);
+    setFilter("all");
+    loadFeed(mode, false);
+  }, [mode, loadFeed]);
 
   const items = (data?.launches || []).filter((l) => {
     if (filter === "clean") return l.verdict === "CLEAN";
@@ -123,15 +129,25 @@ export default function RugRadar() {
         <div className="mb-4 flex items-end justify-between gap-3 px-1">
           <div>
             <div className="mb-1 inline-flex items-center gap-1.5 text-[11px] font-extrabold tracking-wide text-[#6B5CE7] uppercase">
-              <Radio className="h-3.5 w-3.5 animate-pulse" />
-              Live Solana New Pools
+              {mode === "gems" ? (
+                <>
+                  <Sparkles className="h-3.5 w-3.5" />
+                  CoinGecko Megafilter + RPC
+                </>
+              ) : (
+                <>
+                  <Radio className="h-3.5 w-3.5 animate-pulse" />
+                  Live Solana New Pools
+                </>
+              )}
             </div>
             <h1 className="text-2xl font-extrabold tracking-[-0.04em] text-[#141416] sm:text-3xl">
-              Rug Radar
+              {mode === "gems" ? "Safe Gems" : "Rug Radar"}
             </h1>
             <p className="mt-1 text-xs font-medium text-black/55">
-              Brand-new Solana launches automatically screened on-chain for
-              active mint/freeze keys and thin liquidity.
+              {mode === "gems"
+                ? "Trending Solana pools pre-filtered by GT 75+, verified socials & $25K+ liquidity, then audited on-chain."
+                : "Brand-new Solana launches automatically screened on-chain for active mint/freeze keys and thin liquidity."}
             </p>
           </div>
 
@@ -139,12 +155,40 @@ export default function RugRadar() {
             type="button"
             whileTap={{ scale: 0.94 }}
             disabled={refreshing || loading}
-            onClick={() => loadFeed(true)}
+            onClick={() => loadFeed(mode, true)}
             className="inline-flex shrink-0 items-center gap-1.5 rounded-full bg-white px-3.5 py-2 text-xs font-bold text-[#141416] shadow-xs transition hover:bg-black hover:text-white disabled:opacity-50"
           >
             <RefreshCw className={`h-3.5 w-3.5 ${refreshing ? "animate-spin" : ""}`} />
             Refresh
           </motion.button>
+        </div>
+
+        {/* Mode Switcher: Fresh Launches vs Safe Gems */}
+        <div className="mb-4 grid grid-cols-2 gap-2 rounded-3xl bg-white p-1.5 shadow-xs">
+          <button
+            type="button"
+            onClick={() => setMode("new")}
+            className={`inline-flex items-center justify-center gap-1.5 rounded-2xl py-2.5 text-xs font-extrabold transition ${
+              mode === "new"
+                ? "bg-[#141416] text-white shadow-xs"
+                : "text-black/55 hover:text-[#141416]"
+            }`}
+          >
+            <Radio className="h-3.5 w-3.5 text-[#AB9FF2]" />
+            Fresh Launches
+          </button>
+          <button
+            type="button"
+            onClick={() => setMode("gems")}
+            className={`inline-flex items-center justify-center gap-1.5 rounded-2xl py-2.5 text-xs font-extrabold transition ${
+              mode === "gems"
+                ? "bg-[#141416] text-white shadow-xs"
+                : "text-black/55 hover:text-[#141416]"
+            }`}
+          >
+            <Sparkles className="h-3.5 w-3.5 text-[#AB9FF2]" />
+            Safe Gems
+          </button>
         </div>
 
         {error && (
@@ -157,6 +201,12 @@ export default function RugRadar() {
 
         {data && !loading && (
           <div className="mb-8 space-y-4">
+            {data.sourceLabel && (
+              <p className="px-1 font-mono text-[10px] font-bold text-black/45">
+                Feed: {data.sourceLabel}
+              </p>
+            )}
+
             {/* Quick Summary Strip */}
             <div className="grid grid-cols-3 gap-2.5">
               <div className="rounded-3xl border border-black/5 bg-white p-3.5 shadow-xs">
@@ -222,7 +272,7 @@ export default function RugRadar() {
             {/* Launch Cards */}
             <AnimatePresence mode="wait">
               <motion.div
-                key={filter}
+                key={`${mode}-${filter}`}
                 initial={{ opacity: 0, y: 8 }}
                 animate={{ opacity: 1, y: 0 }}
                 exit={{ opacity: 0, y: -8 }}
@@ -231,7 +281,7 @@ export default function RugRadar() {
               >
                 {items.length === 0 ? (
                   <div className="rounded-3xl bg-white p-8 text-center text-xs font-semibold text-black/50 shadow-xs">
-                    No fresh launches in this filter right now — tap Refresh in a moment.
+                    No pools in this filter right now — tap Refresh or switch tabs.
                   </div>
                 ) : (
                   items.map((item, i) => {
@@ -314,10 +364,12 @@ export default function RugRadar() {
                             </div>
                             <div>
                               <p className="text-[9px] font-bold text-black/40 uppercase">
-                                1h Volume
+                                {mode === "gems" ? "24h Volume" : "1h Volume"}
                               </p>
                               <p className="font-mono text-xs font-extrabold">
-                                {fmtUsd(item.volume1hUsd)}
+                                {fmtUsd(
+                                  mode === "gems" ? item.volume24hUsd : item.volume1hUsd
+                                )}
                               </p>
                             </div>
                             <div>
@@ -366,7 +418,7 @@ export default function RugRadar() {
         )}
 
         <footer className="mt-auto border-t border-black/5 pt-5 text-center text-xs font-medium text-black/55">
-          Live new pools powered by{" "}
+          Live pools &amp; Megafilter powered by{" "}
           <a
             href="https://www.coingecko.com/en/api?utm_source=veto&utm_medium=referral"
             target="_blank"
