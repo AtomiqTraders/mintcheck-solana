@@ -184,9 +184,31 @@ export default function VetoScanner({ initialMint }: { initialMint?: string }) {
 
         {/* Search Pill */}
         <form
-          onSubmit={(e) => {
+          onSubmit={async (e) => {
             e.preventDefault();
-            runCheck(input);
+            const raw = input.trim();
+            if (!raw) return;
+            if (/^[1-9A-HJ-NP-Za-km-z]{32,44}$/.test(raw)) {
+              runCheck(raw);
+              return;
+            }
+            setLoading(true);
+            setError(null);
+            try {
+              const res = await fetch(`/api/search?q=${encodeURIComponent(raw)}`);
+              const json = await res.json();
+              const topMint = json?.results?.[0]?.mint;
+              if (topMint) {
+                setInput(topMint);
+                runCheck(topMint);
+              } else {
+                setLoading(false);
+                setError(`No Solana token found matching "${raw}". Try a ticker or paste a mint address.`);
+              }
+            } catch {
+              setLoading(false);
+              setError("Could not search ticker right now. Paste a Solana mint address.");
+            }
           }}
           className="mb-3 flex items-center gap-1.5 rounded-full border border-black/10 bg-white p-1.5 shadow-[0_10px_30px_-14px_rgba(20,20,22,0.12)]"
         >
