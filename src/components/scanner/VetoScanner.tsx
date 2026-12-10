@@ -154,7 +154,7 @@ export default function VetoScanner({ initialMint }: { initialMint?: string }) {
 
   const copyReceipt = async () => {
     if (!report) return;
-    const liqStr = report.token.totalReserveUsd !== null ? `$${(report.token.totalReserveUsd / 1000).toFixed(1)}K` : "N/A";
+    const liqStr = report.token.totalReserveUsd !== null ? (report.token.totalReserveUsd >= 1_000_000 ? `${(report.token.totalReserveUsd / 1_000_000).toFixed(2)}M` : `${(report.token.totalReserveUsd / 1000).toFixed(1)}K`) : "N/A";
     const whaleStr = report.holders.topHolderNonLpPct !== null ? `${report.holders.topHolderNonLpPct.toFixed(1)}%` : "N/A";
     const receipt = [
       `Veto Receipt · $${report.token.symbol} (${report.verdict} · ${report.score}/100)`,
@@ -522,19 +522,19 @@ export default function VetoScanner({ initialMint }: { initialMint?: string }) {
     {copiedReceipt ? <Check className="h-3.5 w-3.5 text-emerald-400" /> : <Copy className="h-3.5 w-3.5" />}
     {copiedReceipt ? "Copied Receipt" : "Copy Receipt"}
   </button>
-  <form onSubmit={launchQuickCompare} className="flex flex-1 items-center gap-1.5 min-w-[180px]">
+  <form onSubmit={launchQuickCompare} className="flex w-full items-center gap-1.5">
     <Scale className="h-3.5 w-3.5 shrink-0 text-[#6B5CE7]" />
     <input
       type="text"
       value={rivalInput}
       onChange={(e) => setRivalInput(e.target.value)}
-      placeholder="Compare vs ticker or mint..."
+      placeholder="Rival ticker or mint..."
       className="w-full rounded-full border border-black/10 bg-[#F8F7FC] px-3 py-1 text-xs font-semibold text-[#141416] outline-none focus:border-[#AB9FF2]"
     />
     <button
       type="submit"
       disabled={rivalBusy}
-      className="shrink-0 rounded-full bg-[#F5F2FF] px-3 py-1 text-xs font-extrabold text-[#4C3DC9] hover:bg-[#EAE4FF] disabled:opacity-50"
+      className="shrink-0 rounded-full bg-[#141416] px-3.5 py-1 text-xs font-extrabold text-white hover:bg-black disabled:opacity-50"
     >
       {rivalBusy ? "..." : "VS"}
     </button>
