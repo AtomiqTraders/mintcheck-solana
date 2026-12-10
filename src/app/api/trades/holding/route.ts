@@ -1,5 +1,6 @@
 import { NextRequest, NextResponse } from "next/server";
 import { isValidSolanaAddress } from "@/lib/solana";
+import { fetchWalletPnl } from "@/lib/walletPnl";
 
 const RPC_URL =
   process.env.SOLANA_RPC_URL || "https://api.mainnet-beta.solana.com";
@@ -103,6 +104,13 @@ export type TraderHoldingSnapshot = {
     supplyPct: number | null;
     status: "STILL_HOLDING" | "EXITED";
   };
+  traderPnl?: {
+    netPnlUsd: number;
+    winRatePct: number | null;
+    tokensTraded: number;
+    tier: "SMART_MONEY" | "PROFITABLE" | "UNDERWATER" | "ACTIVE";
+    tokenPnlUsd: number | null;
+  } | null;
   otherHoldings: Array<{
     mint: string;
     symbol: string;
@@ -125,7 +133,7 @@ export async function GET(req: NextRequest) {
   }
 
   try {
-    const [balRaw, targetRaw, supplyRaw, allSplRaw] = await Promise.all([
+    const [balRaw, targetRaw, supplyRaw, allSplRaw, pnlRaw] = await Promise.all([
       rpcCall("getBalance", [wallet]),
       rpcCall("getTokenAccountsByOwner", [
         wallet,
@@ -138,6 +146,7 @@ export async function GET(req: NextRequest) {
         { programId: SPL_TOKEN_PROGRAM },
         { encoding: "jsonParsed" },
       ]).catch(() => ({ value: [] })),
+      fetchWalletPnl(wallet, false),
     ]);
 
     const solLamports = (balRaw as { value?: number } | null)?.value || 0;
@@ -218,6 +227,15 @@ export async function GET(req: NextRequest) {
         supplyPct,
         status: currentBalance > 0 ? "STILL_HOLDING" : "EXITED",
       },
+      traderPnl: pnlRaw
+        ? {
+            netPnlUsd: pnlRaw.netPnlUsd,
+            winRatePct: pnlRaw.winRatePct,
+            tokensTraded: pnlRaw.totalTokensTraded,
+            tier: pnlRaw.tier,
+            tokenPnlUsd: pnlRaw.tokenLookup[mint]?.totalPnlUsd ?? null,
+          }
+        : null,
       otherHoldings,
     };
 

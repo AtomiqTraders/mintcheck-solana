@@ -429,6 +429,59 @@ export default function LiveTradeTape({
                                   </span>
                                 </div>
 
+                                {/* Trader Smart-Money PnL Strip (CoinGecko Wallet PnL) */}
+                                {snap.traderPnl && (
+                                  <div className="flex flex-wrap items-center justify-between gap-2 rounded-xl bg-white px-2.5 py-2">
+                                    <div className="flex items-center gap-1.5">
+                                      <span
+                                        className={`rounded-full px-2 py-0.5 text-[9px] font-extrabold uppercase ${
+                                          snap.traderPnl.tier === "SMART_MONEY"
+                                            ? "bg-[#AB9FF2]/25 text-[#4C3DC9]"
+                                            : snap.traderPnl.tier === "PROFITABLE"
+                                              ? "bg-emerald-500/15 text-emerald-700"
+                                              : "bg-rose-500/15 text-rose-700"
+                                        }`}
+                                      >
+                                        {snap.traderPnl.tier === "SMART_MONEY"
+                                          ? "Smart Money"
+                                          : snap.traderPnl.tier === "PROFITABLE"
+                                            ? "Profitable"
+                                            : "Underwater"}
+                                      </span>
+                                      <span
+                                        className={`font-mono text-[11px] font-extrabold ${
+                                          snap.traderPnl.netPnlUsd >= 0
+                                            ? "text-emerald-700"
+                                            : "text-rose-700"
+                                        }`}
+                                      >
+                                        {snap.traderPnl.netPnlUsd >= 0 ? "+" : "-"}
+                                        {fmtUsd(Math.abs(snap.traderPnl.netPnlUsd))} PnL
+                                      </span>
+                                    </div>
+                                    <span className="font-mono text-[10px] font-bold text-black/50">
+                                      {snap.traderPnl.winRatePct !== null
+                                        ? `${snap.traderPnl.winRatePct}% WR`
+                                        : `${snap.traderPnl.tokensTraded} traded`}
+                                      {snap.traderPnl.tokenPnlUsd !== null && (
+                                        <>
+                                          {" · "}
+                                          <span
+                                            className={
+                                              snap.traderPnl.tokenPnlUsd >= 0
+                                                ? "text-emerald-700"
+                                                : "text-rose-700"
+                                            }
+                                          >
+                                            {snap.traderPnl.tokenPnlUsd >= 0 ? "+" : "-"}
+                                            {fmtUsd(Math.abs(snap.traderPnl.tokenPnlUsd))} on ${symbol}
+                                          </span>
+                                        </>
+                                      )}
+                                    </span>
+                                  </div>
+                                )}
+
                                 {/* Wallet Quick Stats */}
                                 <div className="grid grid-cols-2 gap-2 rounded-xl bg-white p-2.5">
                                   <div>

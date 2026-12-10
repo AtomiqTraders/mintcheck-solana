@@ -1,5 +1,6 @@
 import { NextRequest, NextResponse } from "next/server";
 import { isValidSolanaAddress } from "@/lib/solana";
+import { fetchWalletPnl } from "@/lib/walletPnl";
 
 const RPC_URL =
   process.env.SOLANA_RPC_URL || "https://api.mainnet-beta.solana.com";
@@ -185,7 +186,7 @@ export async function GET(req: NextRequest) {
 
     const allMints = Array.from(agg.keys()).slice(0, 50);
 
-    const [cgMap, mintInfosRes] = await Promise.all([
+    const [cgMap, mintInfosRes, walletPnl] = await Promise.all([
       fetchCgMulti([WSOL_MINT, ...allMints]),
       allMints.length > 0
         ? rpc<{ value: ParsedMintAccount[] }>("getMultipleAccounts", [
@@ -193,6 +194,7 @@ export async function GET(req: NextRequest) {
             { encoding: "jsonParsed" },
           ])
         : Promise.resolve({ value: [] as ParsedMintAccount[] }),
+      fetchWalletPnl(address, true),
     ]);
 
     const solPrice = Number(cgMap.get(WSOL_MINT)?.price_usd || 0) || null;
@@ -324,6 +326,7 @@ export async function GET(req: NextRequest) {
       totalTokenCount: agg.size,
       scannedTokenCount: holdings.length,
       counts: { safeCount, cautionCount, highRiskCount, dustCount },
+      pnl: walletPnl,
       holdings,
     });
   } catch (err) {

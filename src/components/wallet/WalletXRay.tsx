@@ -19,6 +19,8 @@ import { VetoWordmark } from "@/components/VetoLogo";
 import { AnimatedNumber, ScrollProgressBar } from "@/components/MotionPrimitives";
 import ScanLoader from "@/components/scanner/ScanLoader";
 import type { WalletHolding } from "@/app/api/wallet/route";
+import type { WalletPnlSummary } from "@/lib/walletPnl";
+import WalletPnlCard from "@/components/wallet/WalletPnlCard";
 
 type WalletReport = {
   address: string;
@@ -37,6 +39,7 @@ type WalletReport = {
     highRiskCount: number;
     dustCount: number;
   };
+  pnl?: WalletPnlSummary | null;
   holdings: WalletHolding[];
 };
 
@@ -617,6 +620,8 @@ export default function WalletXRay({
                 </div>
               </div>
             </section>
+
+            <WalletPnlCard pnl={report.pnl} />
 
             <section className="rounded-[32px] border border-black/5 bg-white p-5 shadow-[0_14px_45px_-18px_rgba(20,20,22,0.1)] sm:p-6">
               <div className="mb-4 flex rounded-full bg-[#F5F2FF] p-1">
