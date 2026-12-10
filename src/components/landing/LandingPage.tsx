@@ -34,10 +34,10 @@ const HERO_QUICK = [
 const SUITE_CARDS = [
   {
     href: "/app",
-    tag: "Core Audit + Tape",
-    title: "Token Safety & Live DEX Tape",
-    desc: "Search by ticker or mint for instant SAFE / CAUTION / HIGH RISK verdicts, non-LP whale concentration, $1K swap impact, 10s auto-refreshing whale tape, and in-app trader bag inspection.",
-    pills: ["Ticker Search", "Auto-Refresh Tape", "Watchlist"],
+    tag: "Swap Guard + Risk Diffs",
+    title: "Token Safety, Quote Guard & Tape",
+    desc: "Scan any ticker or mint for SAFE / CAUTION / HIGH RISK verdicts, Pre-Swap Quote & Safe Size guards (1% / 3% slip), risk-diff tracking across scans, one-tap Copy Receipts, and a 10s auto-refreshing DEX tape.",
+    pills: ["Quote & Safe Size", "Risk Diffs", "Copy Receipt"],
     icon: ShieldCheck,
     accent: "bg-emerald-500/12 text-emerald-700",
   },
@@ -45,7 +45,7 @@ const SUITE_CARDS = [
     href: "/radar",
     tag: "Discovery + Megafilter",
     title: "Rug Radar & Safe Gems",
-    desc: "Screen brand-new Solana DEX launches in real time—or flip to Safe Gems powered by CoinGecko Megafilter (GT 75+, verified socials, $25K+ liquidity) layered with batched RPC key checks.",
+    desc: "Screen brand-new Solana DEX launches in real time—or flip to Safe Gems powered by CoinGecko Megafilter (GT 75+, verified socials, $25K+ liquidity) layered with batched Solana RPC authority checks.",
     pills: ["New Pools", "Safe Gems", "Batched RPC"],
     icon: Radio,
     accent: "bg-rose-500/12 text-rose-700",
@@ -54,17 +54,17 @@ const SUITE_CARDS = [
     href: "/compare",
     tag: "Head-to-Head",
     title: "Side-by-Side Token Compare",
-    desc: "Pit any two Solana tokens against each other across Veto score, DEX liquidity, estimated $1K slippage, top non-LP whale share, 24h buy pressure, and authority keys with shareable links.",
-    pills: ["6 Battle Metrics", "Shareable VS URL"],
+    desc: "Pit any two Solana tokens against each other across Veto score, DEX liquidity, estimated swap impact, top non-LP whale share, 24h buy pressure, and authority keys with shareable VS links.",
+    pills: ["6 Battle Metrics", "Quick VS Picker"],
     icon: Scale,
     accent: "bg-[#AB9FF2]/25 text-[#4C3DC9]",
   },
   {
     href: "/wallet",
     tag: "Portfolio + Smart Money",
-    title: "Wallet X-Ray & Solana PnL",
-    desc: "Connect Phantom/Solflare or paste any wallet to audit every SPL & Token-2022 holding in one sweep—paired with CoinGecko Solana Net PnL, Win Rate, and Smart-Money badges.",
-    pills: ["SPL + Token-2022", "Solana PnL", "Win Rate"],
+    title: "Wallet X-Ray, PnL & Activity Feed",
+    desc: "Audit SPL & Token-2022 holdings in one sweep alongside CoinGecko Solana Net PnL, Win Rate, Smart-Money badges, batch Refresh All, PnL/win-rate sorting, and a live Smart-Money Token Activity feed.",
+    pills: ["Batch Refresh", "Solana PnL", "Smart-Money Feed"],
     icon: Wallet,
     accent: "bg-amber-500/15 text-amber-800",
   },
@@ -73,8 +73,8 @@ const SUITE_CARDS = [
 const DATA_PILLARS = [
   {
     icon: Activity,
-    title: "10+ Live CoinGecko Onchain Endpoints",
-    body: "Pools, Megafilter, Top Holders, Hourly OHLCV, Live Trades, Multi-Token Pricing, Search, and Solana Wallet PnL—all fetched live with zero fabricated stats.",
+    title: "Live CoinGecko Onchain + Route Data",
+    body: "Combines CoinGecko pools, Megafilter, top holders, OHLCV, live trades, and Solana Wallet PnL with pre-swap route quotes and safe-size estimation.",
   },
   {
     icon: Zap,
@@ -83,8 +83,8 @@ const DATA_PILLARS = [
   },
   {
     icon: TrendingUp,
-    title: "In-App Trader Intelligence",
-    body: "Tap any swap on the Live DEX Tape to inspect whether that buyer is still holding, their % of supply, and their Solana PnL without leaving Veto.",
+    title: "Risk Diffs & Shareable Receipts",
+    body: "Tracks score, liquidity, and whale shifts across scans, formats one-tap shareable audit receipts, and lets you inspect trader bags from the live tape.",
   },
 ];
 
@@ -102,7 +102,7 @@ export default function LandingPage() {
     if (/^[1-9A-HJ-NP-Za-km-z]{32,44}$/.test(clean)) {
       router.push(`/check/${encodeURIComponent(clean)}`);
     } else {
-      router.push(`/app`);
+      router.push(`/app?q=${encodeURIComponent(clean)}`);
     }
   };
 
@@ -153,7 +153,7 @@ export default function LandingPage() {
           className="mx-auto mb-5 inline-flex items-center gap-2 rounded-full border border-black/5 bg-white/90 px-3.5 py-1.5 text-[11px] font-extrabold text-[#4C3DC9] shadow-xs"
         >
           <Sparkles className="h-3.5 w-3.5 text-[#6B5CE7]" />
-          Live Solana Pre-Swap Safety · CoinGecko API + Mainnet RPC
+          Live Solana Pre-Swap Safety · Swap Guards, Risk Diffs &amp; Smart Money
         </motion.div>
 
         <motion.h1
@@ -174,9 +174,9 @@ export default function LandingPage() {
           transition={{ duration: 0.4, delay: 0.1 }}
           className="mx-auto mt-4 max-w-xl text-sm leading-relaxed font-medium text-black/60 sm:text-base"
         >
-          One mobile-first consumer safety companion for Solana—audit any token
-          in seconds, monitor fresh DEX launches, compare pools head-to-head,
-          and X-Ray any wallet&apos;s risk &amp; PnL.
+          Mobile-first Solana audit &amp; execution safety—check quote impact
+          and safe sizing, track risk diffs, compare pools, and monitor smart
+          money in one place.
         </motion.p>
 
         {/* Interactive Hero Search Bar */}
@@ -228,7 +228,7 @@ export default function LandingPage() {
           </div>
         </motion.div>
 
-        {/* Primary Quick Mode Pills + PWA Install */}
+        {/* Primary Quick Mode Pills */}
         <div className="mt-5 flex flex-wrap items-center justify-center gap-2.5">
           <Link
             href="/radar"
@@ -269,8 +269,7 @@ export default function LandingPage() {
           </h2>
           <p className="mx-auto mt-2 max-w-xl text-sm font-medium text-black/55">
             Heavy onchain math runs on the server; you get plain-English
-            verdicts, interactive drawers, and one-tap links across mobile and
-            desktop.
+            verdicts, safe-size estimates, risk diffs, and one-tap receipts.
           </p>
         </div>
 
@@ -366,8 +365,8 @@ export default function LandingPage() {
               </h2>
               <p className="mt-2 text-xs leading-relaxed text-white/70 sm:text-sm">
                 Every audit link generates an auto-rendered X &amp; Telegram
-                Score Card and a live Solana Action/Blink endpoint—so friends
-                see the score, liquidity, and authorities right in their feed.
+                Score Card, a one-tap text receipt, and a live Solana Action/Blink
+                endpoint—so friends see the risk verdict right in their feed.
               </p>
             </div>
 
