@@ -153,7 +153,7 @@ export default function VetoScanner({ initialMint }: { initialMint?: string }) {
           <Link href="/" aria-label="Back to Veto home">
             <VetoWordmark />
           </Link>
-          <div className="flex items-center gap-0.5 rounded-full bg-[#F5F2FF] p-1 text-xs font-bold">
+          <div className="flex items-center gap-0.5 rounded-full bg-[#F5F2FF] p-1 text-[11px] font-bold">
             <span className="rounded-full bg-white px-2.5 py-1 text-[#141416] shadow-xs">
               Token
             </span>
@@ -162,6 +162,12 @@ export default function VetoScanner({ initialMint }: { initialMint?: string }) {
               className="rounded-full px-2.5 py-1 text-black/55 transition hover:text-[#141416]"
             >
               Radar
+            </Link>
+            <Link
+              href="/compare"
+              className="rounded-full px-2.5 py-1 text-black/55 transition hover:text-[#141416]"
+            >
+              VS
             </Link>
             <Link
               href="/wallet"
@@ -401,7 +407,14 @@ export default function VetoScanner({ initialMint }: { initialMint?: string }) {
                   )}
                 </div>
 
-                <div className="flex items-center gap-2">
+                <div className="grid grid-cols-2 gap-2">
+                  <Link
+                    href={`/compare?a=${encodeURIComponent(report.mint)}`}
+                    className="inline-flex items-center justify-center gap-1 rounded-full bg-[#F5F2FF] px-3 py-2 text-xs font-bold text-[#141416] transition hover:bg-[#EAE4FF]"
+                  >
+                    Compare VS
+                    <ExternalLink className="h-3 w-3" />
+                  </Link>
                   <a
                     href={`/api/og/${encodeURIComponent(report.mint)}`}
                     target="_blank"

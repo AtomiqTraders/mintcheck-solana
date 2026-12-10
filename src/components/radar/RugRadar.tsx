@@ -94,7 +94,7 @@ export default function RugRadar() {
           <Link href="/" aria-label="Veto home">
             <VetoWordmark />
           </Link>
-          <div className="flex items-center gap-0.5 rounded-full bg-[#F5F2FF] p-1 text-xs font-bold">
+          <div className="flex items-center gap-0.5 rounded-full bg-[#F5F2FF] p-1 text-[11px] font-bold">
             <Link
               href="/app"
               className="rounded-full px-2.5 py-1 text-black/55 transition hover:text-[#141416]"
@@ -104,6 +104,12 @@ export default function RugRadar() {
             <span className="rounded-full bg-white px-2.5 py-1 text-[#141416] shadow-xs">
               Radar
             </span>
+            <Link
+              href="/compare"
+              className="rounded-full px-2.5 py-1 text-black/55 transition hover:text-[#141416]"
+            >
+              VS
+            </Link>
             <Link
               href="/wallet"
               className="rounded-full px-2.5 py-1 text-black/55 transition hover:text-[#141416]"

@@ -87,6 +87,9 @@ export default function LandingPage() {
             <Link href="/radar" className="transition hover:text-[#141416]">
               Rug Radar
             </Link>
+            <Link href="/compare" className="transition hover:text-[#141416]">
+              Compare
+            </Link>
             <Link href="/wallet" className="transition hover:text-[#141416]">
               Wallet X-Ray
             </Link>
