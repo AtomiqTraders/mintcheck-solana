@@ -1,5 +1,6 @@
 "use client";
 
+import { detectSpoofRisk } from "@/lib/spoofDetector";
 import { useRouter } from "next/navigation";
 import { useEffect, useState, useCallback } from "react";
 import Link from "next/link";
@@ -571,7 +572,25 @@ export default function VetoScanner({ initialMint }: { initialMint?: string }) {
 
             {/* Telemetry & Slippage */}
             {/* Grounded Should-I-Swap & Why-It-Moved Brief */}
-            <SwapBriefCard mint={report.mint} symbol={report.token.symbol} />
+            {(() => {
+            const spoof = detectSpoofRisk({
+              mint: report.mint,
+              symbol: report.token.symbol,
+              name: report.token.name,
+              liquidityUsd: report.token.totalReserveUsd,
+            });
+            return spoof.label ? (
+              <div className="rounded-3xl border border-rose-500/25 bg-rose-500/10 px-4 py-3 text-xs text-rose-900">
+                <p className="font-extrabold">
+                  {spoof.label} WARNING · Verify Mint Before Swapping
+                </p>
+                <p className="mt-0.5 text-[11px] font-medium text-rose-800/90">
+                  {spoof.reason}
+                </p>
+              </div>
+            ) : null;
+          })()}
+          <SwapBriefCard mint={report.mint} symbol={report.token.symbol} />
 
             <TelemetryCard report={report} />
 

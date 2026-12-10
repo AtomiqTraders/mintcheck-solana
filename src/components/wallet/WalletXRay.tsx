@@ -1,5 +1,6 @@
 "use client";
 
+import { detectSpoofRisk } from "@/lib/spoofDetector";
 import { useState, useCallback, useEffect, useRef } from "react";
 import Link from "next/link";
 import { motion, AnimatePresence } from "motion/react";
@@ -924,6 +925,22 @@ export default function WalletXRay({
                                   <span className="truncate text-xs font-extrabold text-[#141416] group-hover:text-[#6B5CE7]">
                                     {h.symbol}
                                   </span>
+                                  {(() => {
+                                    const spoof = detectSpoofRisk({
+                                      mint: h.mint,
+                                      symbol: h.symbol,
+                                      liquidityUsd: h.liquidityUsd,
+                                      valueUsd: h.valueUsd,
+                                    });
+                                    return spoof.label ? (
+                                      <span
+                                        title={spoof.reason || undefined}
+                                        className="shrink-0 rounded-full bg-rose-500/15 px-2 py-0.5 font-mono text-[9px] font-extrabold text-rose-700"
+                                      >
+                                        {spoof.label}
+                                      </span>
+                                    ) : null;
+                                  })()}
                                   <span
                                     className={`inline-flex shrink-0 items-center gap-0.5 rounded-full px-2 py-0.5 font-mono text-[10px] font-bold ${badge.cls}`}
                                   >
