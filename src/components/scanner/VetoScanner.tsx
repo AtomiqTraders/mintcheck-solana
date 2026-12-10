@@ -358,41 +358,70 @@ export default function VetoScanner({ initialMint }: { initialMint?: string }) {
               </div>
 
               {/* Action Row */}
-              <div className="mt-4 flex items-center gap-2">
-                <button
-                  type="button"
-                  onClick={() =>
-                    copyText("blink", `solana-action:${blinkActionUrl}`)
-                  }
-                  className="inline-flex flex-1 items-center justify-center gap-1.5 rounded-full bg-[#141416] whitespace-nowrap px-3.5 py-2.5 text-xs font-bold text-white transition hover:bg-black"
-                >
-                  {copied === "blink" ? (
-                    <Check className="h-3.5 w-3.5 text-emerald-400" />
-                  ) : (
-                    <Share2 className="h-3.5 w-3.5 text-[#AB9FF2]" />
-                  )}
-                  {copied === "blink" ? "Copied" : "Copy Blink"}
-                </button>
-
-                {blinkPreviewPath && (
-                  <Link
-                    href={blinkPreviewPath}
-                    className="inline-flex items-center gap-1 rounded-full bg-[#AB9FF2] whitespace-nowrap px-3.5 py-2.5 text-xs font-bold text-[#141416] transition hover:brightness-95"
+              <div className="mt-4 space-y-2">
+                <div className="flex items-center gap-2">
+                  <button
+                    type="button"
+                    onClick={() =>
+                      copyText("blink", `solana-action:${blinkActionUrl}`)
+                    }
+                    className="inline-flex flex-1 items-center justify-center gap-1.5 rounded-full bg-[#141416] whitespace-nowrap px-3.5 py-2.5 text-xs font-bold text-white transition hover:bg-black"
                   >
-                    Test Blink
-                    <ExternalLink className="h-3.5 w-3.5" />
-                  </Link>
-                )}
+                    {copied === "blink" ? (
+                      <Check className="h-3.5 w-3.5 text-emerald-400" />
+                    ) : (
+                      <Share2 className="h-3.5 w-3.5 text-[#AB9FF2]" />
+                    )}
+                    {copied === "blink" ? "Blink Copied" : "Copy Blink"}
+                  </button>
 
-                <a
-                  href={`https://www.geckoterminal.com/solana/tokens/${report.mint}?utm_source=veto&utm_medium=referral`}
-                  target="_blank"
-                  rel="noreferrer"
-                  className="inline-flex items-center gap-1 rounded-full bg-[#F5F2FF] px-3.5 py-2.5 text-xs font-bold text-[#141416] transition hover:bg-[#EAE4FF]"
-                >
-                  Chart
-                  <ExternalLink className="h-3 w-3" />
-                </a>
+                  {blinkPreviewPath && (
+                    <Link
+                      href={blinkPreviewPath}
+                      className="inline-flex flex-1 items-center justify-center gap-1 rounded-full bg-[#AB9FF2] whitespace-nowrap px-3.5 py-2.5 text-xs font-bold text-[#141416] transition hover:brightness-95"
+                    >
+                      Test Blink
+                      <ExternalLink className="h-3.5 w-3.5" />
+                    </Link>
+                  )}
+                </div>
+
+                <div className="flex items-center gap-2">
+                  <a
+                    href={`/api/og/${encodeURIComponent(report.mint)}`}
+                    target="_blank"
+                    rel="noreferrer"
+                    className="inline-flex flex-1 items-center justify-center gap-1 rounded-full bg-[#F5F2FF] px-3 py-2 text-xs font-bold text-[#141416] transition hover:bg-[#EAE4FF]"
+                  >
+                    Score Card
+                    <ExternalLink className="h-3 w-3" />
+                  </a>
+
+                  <button
+                    type="button"
+                    onClick={() =>
+                      copyText("link", `${origin}/check/${report.mint}`)
+                    }
+                    className="inline-flex flex-1 items-center justify-center gap-1 rounded-full bg-[#F5F2FF] px-3 py-2 text-xs font-bold text-[#141416] transition hover:bg-[#EAE4FF]"
+                  >
+                    {copied === "link" ? (
+                      <Check className="h-3 w-3 text-emerald-600" />
+                    ) : (
+                      <Copy className="h-3 w-3" />
+                    )}
+                    {copied === "link" ? "Copied" : "Copy Link"}
+                  </button>
+
+                  <a
+                    href={`https://www.geckoterminal.com/solana/tokens/${report.mint}?utm_source=veto&utm_medium=referral`}
+                    target="_blank"
+                    rel="noreferrer"
+                    className="inline-flex flex-1 items-center justify-center gap-1 rounded-full bg-[#F5F2FF] px-3 py-2 text-xs font-bold text-[#141416] transition hover:bg-[#EAE4FF]"
+                  >
+                    Chart
+                    <ExternalLink className="h-3 w-3" />
+                  </a>
+                </div>
               </div>
             </section>
 

@@ -20,6 +20,17 @@ export const metadata: Metadata = {
   description:
     "Check mint authorities, DEX liquidity, and whale concentration on any Solana token in seconds. Powered by CoinGecko Onchain API and Solana RPC.",
   icons: { icon: "/icon.svg" },
+  openGraph: {
+    title: "Veto — Know every Solana token before you swap",
+    description: "3-second Solana mint authority audits, DEX liquidity depth, non-LP whale splits, and shareable Solana Blinks.",
+    images: [{ url: "/api/og/home", width: 1200, height: 630 }],
+  },
+  twitter: {
+    card: "summary_large_image",
+    title: "Veto — Know every Solana token before you swap",
+    description: "3-second Solana mint authority audits, DEX liquidity depth, non-LP whale splits, and shareable Solana Blinks.",
+    images: ["/api/og/home"],
+  },
 };
 
 export default function RootLayout({

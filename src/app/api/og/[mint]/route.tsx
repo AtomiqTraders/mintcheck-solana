@@ -121,7 +121,7 @@ export async function GET(
             <div style={{ display: "flex", flexDirection: "column" }}>
               <span style={{ fontSize: "52px", fontWeight: 900, letterSpacing: "-0.04em" }}>{title}</span>
               <span style={{ fontSize: "24px", fontWeight: 700, color: "#6B5CE7", marginTop: "4px" }}>
-                {symbol} · {mint.slice(0, 6)}...{mint.slice(-4)}
+                {isValidSolanaAddress(mint) ? `${symbol} · ${mint.slice(0, 6)}...${mint.slice(-4)}` : "SOLANA MAINNET · INSTANT TOKEN AUDIT"}
               </span>
             </div>
             <div
