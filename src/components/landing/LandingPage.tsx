@@ -83,6 +83,9 @@ export default function LandingPage() {
             <Link href="/app" className="transition hover:text-[#141416]">
               Scanner
             </Link>
+            <Link href="/wallet" className="transition hover:text-[#141416]">
+              Wallet X-Ray
+            </Link>
           </nav>
 
           <motion.div whileTap={{ scale: 0.94 }}>
