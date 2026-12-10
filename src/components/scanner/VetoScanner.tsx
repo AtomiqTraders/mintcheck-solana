@@ -118,9 +118,7 @@ export default function VetoScanner({ initialMint }: { initialMint?: string }) {
     report && origin
       ? `${origin}/api/actions/check/${encodeURIComponent(report.mint)}`
       : "";
-  const blinkInspectorUrl = blinkActionUrl
-    ? `https://dial.to/?action=${encodeURIComponent(`solana-action:${blinkActionUrl}`)}`
-    : null;
+  const blinkPreviewPath = report ? `/blink/${encodeURIComponent(report.mint)}` : null;
 
   const style =
     report?.verdict === "SAFE"
@@ -364,7 +362,7 @@ export default function VetoScanner({ initialMint }: { initialMint?: string }) {
                 <button
                   type="button"
                   onClick={() =>
-                    copyText("blink", blinkInspectorUrl || `solana-action:${blinkActionUrl}`)
+                    copyText("blink", `solana-action:${blinkActionUrl}`)
                   }
                   className="inline-flex flex-1 items-center justify-center gap-1.5 rounded-full bg-[#141416] whitespace-nowrap px-3.5 py-2.5 text-xs font-bold text-white transition hover:bg-black"
                 >
@@ -376,16 +374,14 @@ export default function VetoScanner({ initialMint }: { initialMint?: string }) {
                   {copied === "blink" ? "Copied" : "Copy Blink"}
                 </button>
 
-                {blinkInspectorUrl && (
-                  <a
-                    href={blinkInspectorUrl}
-                    target="_blank"
-                    rel="noreferrer"
+                {blinkPreviewPath && (
+                  <Link
+                    href={blinkPreviewPath}
                     className="inline-flex items-center gap-1 rounded-full bg-[#AB9FF2] whitespace-nowrap px-3.5 py-2.5 text-xs font-bold text-[#141416] transition hover:brightness-95"
                   >
                     Test Blink
                     <ExternalLink className="h-3.5 w-3.5" />
-                  </a>
+                  </Link>
                 )}
 
                 <a
