@@ -24,6 +24,7 @@ import TelemetryCard from "@/components/scanner/TelemetryCard";
 import AuditTabs from "@/components/scanner/AuditTabs";
 import LiveTradeTape from "@/components/scanner/LiveTradeTape";
 import SwapGuardCard from "@/components/scanner/SwapGuardCard";
+import DeployerLpCard from "@/components/scanner/DeployerLpCard";
 import TickerSearchDropdown from "@/components/scanner/TickerSearchDropdown";
 import WatchlistBar from "@/components/scanner/WatchlistBar";
 import type { MintCheckReport, TrendingTokenItem } from "@/lib/types";
@@ -479,6 +480,9 @@ export default function VetoScanner({ initialMint }: { initialMint?: string }) {
 
             {/* Pre-Swap Quote vs CoinGecko Price-Gap Guard */}
             <SwapGuardCard mint={report.mint} symbol={report.token.symbol} />
+
+            {/* LP Lock / Burn & Deployer Audit */}
+            <DeployerLpCard mint={report.mint} symbol={report.token.symbol} />
 
             {/* Segmented Audit / Holders / Receipts */}
             <AuditTabs report={report} />
