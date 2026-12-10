@@ -1,6 +1,6 @@
 "use client";
 
-import { useState, useCallback, useEffect } from "react";
+import { useState, useCallback, useEffect, useRef } from "react";
 import Link from "next/link";
 import { motion, AnimatePresence } from "motion/react";
 import {
@@ -12,6 +12,8 @@ import {
   ShieldAlert,
   ArrowUpRight,
   Sparkles,
+  LogOut,
+  RefreshCw,
 } from "lucide-react";
 import { VetoWordmark } from "@/components/VetoLogo";
 import { AnimatedNumber, ScrollProgressBar } from "@/components/MotionPrimitives";
@@ -40,8 +42,24 @@ type WalletReport = {
 
 type FilterTab = "all" | "risk" | "safe" | "dust";
 
+type PubkeyLike = { toString: () => string };
+
+type ConnectResult = { publicKey?: PubkeyLike };
+
 type InjectedProvider = {
-  connect: () => Promise<{ publicKey: { toString: () => string } }>;
+  connect: (opts?: { onlyIfTrusted?: boolean }) => Promise<ConnectResult>;
+  disconnect?: () => Promise<void>;
+  on?: (event: string, cb: (arg?: unknown) => void) => void;
+  off?: (event: string, cb: (arg?: unknown) => void) => void;
+  removeListener?: (event: string, cb: (arg?: unknown) => void) => void;
+  isConnected?: boolean;
+  publicKey?: PubkeyLike | null;
+};
+
+type DetectedWallet = {
+  id: string;
+  name: string;
+  provider: InjectedProvider;
 };
 
 const SAMPLE_WALLETS = [
@@ -49,12 +67,38 @@ const SAMPLE_WALLETS = [
   { label: "JUP Vault", address: "JUP4Fb2cqiRUcaTHdrPC8h2gNsA2ETXiPDD33WcGuJB" },
 ];
 
+function detectInjectedWallets(): DetectedWallet[] {
+  if (typeof window === "undefined") return [];
+  const w = window as unknown as {
+    phantom?: { solana?: InjectedProvider };
+    solflare?: InjectedProvider;
+    backpack?: { solana?: InjectedProvider };
+    solana?: InjectedProvider;
+  };
+
+  const found: DetectedWallet[] = [];
+  const seen = new Set<InjectedProvider>();
+
+  const push = (id: string, name: string, p?: InjectedProvider) => {
+    if (p && !seen.has(p)) {
+      seen.add(p);
+      found.push({ id, name, provider: p });
+    }
+  };
+
+  push("phantom", "Phantom", w.phantom?.solana);
+  push("solflare", "Solflare", w.solflare);
+  push("backpack", "Backpack", w.backpack?.solana);
+  push("solana", "Solana Wallet", w.solana);
+  return found;
+}
+
 function fmtUsd(val: number | null): string {
   if (val === null) return "Unpriced";
   if (val >= 1_000_000) return `$${(val / 1_000_000).toFixed(2)}M`;
   if (val >= 1_000) return `$${(val / 1_000).toFixed(1)}K`;
   if (val >= 1) return `$${val.toFixed(2)}`;
-  if (val > 0) return `<$1`;
+  if (val > 0) return "<$1";
   return "$0.00";
 }
 
@@ -63,6 +107,14 @@ function fmtBal(val: number): string {
   if (val >= 1_000) return `${(val / 1_000).toFixed(1)}K`;
   if (val >= 1) return val.toLocaleString(undefined, { maximumFractionDigits: 2 });
   return val.toFixed(4);
+}
+
+function shortAddr(addr: string): string {
+  return `${addr.slice(0, 4)}...${addr.slice(-4)}`;
+}
+
+function pluralToken(n: number): string {
+  return `${n} ${n === 1 ? "token" : "tokens"}`;
 }
 
 export default function WalletXRay({
@@ -75,7 +127,11 @@ export default function WalletXRay({
   const [loading, setLoading] = useState(Boolean(initialAddress));
   const [error, setError] = useState<string | null>(null);
   const [filter, setFilter] = useState<FilterTab>("all");
+
+  const [wallets, setWallets] = useState<DetectedWallet[]>([]);
+  const [connected, setConnected] = useState<{ name: string; address: string } | null>(null);
   const [walletSheet, setWalletSheet] = useState(false);
+  const activeProviderRef = useRef<InjectedProvider | null>(null);
 
   const runScan = useCallback(async (addr: string) => {
     const clean = addr.trim();
@@ -113,26 +169,107 @@ export default function WalletXRay({
     if (initialAddress) runScan(initialAddress);
   }, [initialAddress, runScan]);
 
-  const handleConnectWallet = async () => {
-    if (typeof window === "undefined") return;
-    const w = window as unknown as {
-      phantom?: { solana?: InjectedProvider };
-      solflare?: InjectedProvider;
-      solana?: InjectedProvider;
+  // Detect injected wallets and sync if one is already connected
+  useEffect(() => {
+    const found = detectInjectedWallets();
+    setWallets(found);
+    const active = found.find((w) => w.provider.isConnected && w.provider.publicKey);
+    if (active && active.provider.publicKey) {
+      activeProviderRef.current = active.provider;
+      setConnected({
+        name: active.name,
+        address: active.provider.publicKey.toString(),
+      });
+    }
+  }, []);
+
+  // Listen for account switch or disconnect inside Phantom / Solflare
+  useEffect(() => {
+    const provider = activeProviderRef.current;
+    if (!provider?.on || !connected) return;
+
+    const onAccountChanged = (nextKey?: unknown) => {
+      const keyObj = nextKey as PubkeyLike | null | undefined;
+      if (keyObj && typeof keyObj.toString === "function") {
+        const nextAddr = keyObj.toString();
+        setConnected((prev) => (prev ? { ...prev, address: nextAddr } : prev));
+        runScan(nextAddr);
+      } else {
+        setConnected(null);
+        activeProviderRef.current = null;
+      }
     };
-    const provider = w.phantom?.solana || w.solflare || w.solana;
-    if (!provider) {
-      setError(null);
+
+    const onDisconnect = () => {
+      setConnected(null);
+      activeProviderRef.current = null;
+    };
+
+    provider.on("accountChanged", onAccountChanged);
+    provider.on("disconnect", onDisconnect);
+
+    return () => {
+      const unsub = provider.off || provider.removeListener;
+      if (unsub) {
+        unsub.call(provider, "accountChanged", onAccountChanged);
+        unsub.call(provider, "disconnect", onDisconnect);
+      }
+    };
+  }, [connected, runScan]);
+
+  const connectWith = async (target: DetectedWallet) => {
+    setError(null);
+    try {
+      if (activeProviderRef.current && activeProviderRef.current !== target.provider) {
+        await activeProviderRef.current.disconnect?.().catch(() => {});
+      }
+      const resp = await target.provider.connect();
+      const pubkey =
+        resp?.publicKey?.toString() || target.provider.publicKey?.toString();
+      if (pubkey) {
+        activeProviderRef.current = target.provider;
+        setConnected({ name: target.name, address: pubkey });
+        setWalletSheet(false);
+        runScan(pubkey);
+      }
+    } catch {
+      setError(`Connection to ${target.name} was cancelled.`);
+    }
+  };
+
+  const handleDisconnect = async () => {
+    try {
+      await activeProviderRef.current?.disconnect?.();
+    } catch {}
+    activeProviderRef.current = null;
+    setConnected(null);
+    setWalletSheet(false);
+  };
+
+  const handleSwitchWallet = async () => {
+    try {
+      await activeProviderRef.current?.disconnect?.();
+    } catch {}
+    activeProviderRef.current = null;
+    setConnected(null);
+    const fresh = detectInjectedWallets();
+    setWallets(fresh);
+    setWalletSheet(true);
+  };
+
+  const handleWalletButtonClick = () => {
+    setError(null);
+    const fresh = detectInjectedWallets();
+    setWallets(fresh);
+    if (connected) {
       setWalletSheet((prev) => !prev);
       return;
     }
-    try {
-      const resp = await provider.connect();
-      const pubkey = resp?.publicKey?.toString();
-      if (pubkey) runScan(pubkey);
-    } catch {
-      setError("Wallet connection cancelled.");
+    if (fresh.length === 1) {
+      connectWith(fresh[0]);
+      return;
     }
+    setWalletSheet((prev) => !prev);
   };
 
   const handlePaste = async () => {
@@ -156,11 +293,19 @@ export default function WalletXRay({
         ? { pill: "bg-amber-500/15 text-amber-800", bar: "bg-amber-500", label: "WATCH" }
         : { pill: "bg-rose-500/15 text-rose-700", bar: "bg-rose-500", label: "EXPOSED" };
 
+  const currentHref =
+    typeof window !== "undefined"
+      ? window.location.href
+      : "https://mintcheck-solana.vercel.app/wallet";
+  const currentOrigin =
+    typeof window !== "undefined"
+      ? window.location.origin
+      : "https://mintcheck-solana.vercel.app";
+
   return (
     <div className="min-h-screen bg-[#F5F2FF] text-[#141416]">
       <ScrollProgressBar />
       <div className="mx-auto flex min-h-screen max-w-xl flex-col px-4 py-5 sm:px-6">
-        {/* Top Floating Nav */}
         <header className="mb-5 flex items-center justify-between rounded-full border border-black/5 bg-white/85 px-4 py-2.5 shadow-sm backdrop-blur-md">
           <Link href="/" aria-label="Veto home">
             <VetoWordmark />
@@ -178,7 +323,6 @@ export default function WalletXRay({
           </div>
         </header>
 
-        {/* Intro */}
         <div className="mb-4 px-1">
           <div className="mb-1 inline-flex items-center gap-1.5 text-[11px] font-extrabold tracking-wide text-[#6B5CE7] uppercase">
             <Sparkles className="h-3.5 w-3.5" />
@@ -193,7 +337,6 @@ export default function WalletXRay({
           </p>
         </div>
 
-        {/* Search + Connect */}
         <form
           onSubmit={(e) => {
             e.preventDefault();
@@ -227,17 +370,34 @@ export default function WalletXRay({
           </motion.button>
         </form>
 
-        {/* Quick Connect + Sample Wallets */}
-        <div className="mb-5 flex flex-wrap items-center gap-2 px-1">
+        {/* Wallet Control Pill + Sample Wallets */}
+        <div className="mb-4 flex flex-wrap items-center gap-2 px-1">
           <motion.button
             type="button"
             whileTap={{ scale: 0.95 }}
-            onClick={handleConnectWallet}
-            className="inline-flex items-center gap-1.5 rounded-full bg-[#AB9FF2] px-3.5 py-1.5 text-xs font-extrabold text-[#141416] shadow-xs transition hover:brightness-95"
+            onClick={handleWalletButtonClick}
+            className={`inline-flex items-center gap-1.5 rounded-full px-3.5 py-1.5 text-xs font-extrabold shadow-xs transition ${
+              connected
+                ? "bg-[#141416] text-white hover:bg-black"
+                : "bg-[#AB9FF2] text-[#141416] hover:brightness-95"
+            }`}
           >
-            <Wallet className="h-3.5 w-3.5" />
-            Connect Wallet
+            {connected ? (
+              <>
+                <span className="h-2 w-2 rounded-full bg-emerald-400" />
+                <span>{connected.name}</span>
+                <span className="font-mono text-[11px] text-white/70">
+                  {shortAddr(connected.address)}
+                </span>
+              </>
+            ) : (
+              <>
+                <Wallet className="h-3.5 w-3.5" />
+                Connect Wallet
+              </>
+            )}
           </motion.button>
+
           {SAMPLE_WALLETS.map((s) => (
             <button
               key={s.address}
@@ -250,41 +410,115 @@ export default function WalletXRay({
           ))}
         </div>
 
-        {walletSheet && (
-          <div className="mb-5 rounded-3xl border border-black/5 bg-white p-4 shadow-sm">
-            <p className="text-xs font-extrabold text-[#141416]">
-              Open Veto inside a mobile wallet browser
-            </p>
-            <p className="mt-1 text-[11px] leading-relaxed text-black/55">
-              Mobile Chrome cannot read wallet extensions directly. Launch inside
-              Phantom or Solflare to connect, or paste any wallet address above.
-            </p>
-            <div className="mt-3 flex flex-wrap gap-2">
-              <a
-                href={`https://phantom.app/ul/browse/${encodeURIComponent(
-                  typeof window !== "undefined" ? window.location.href : "https://mintcheck-solana.vercel.app/wallet"
-                )}?ref=${encodeURIComponent(
-                  typeof window !== "undefined" ? window.location.origin : "https://mintcheck-solana.vercel.app"
-                )}`}
-                className="inline-flex flex-1 items-center justify-center gap-1 rounded-full bg-[#AB9FF2] px-3.5 py-2 text-xs font-extrabold text-[#141416] transition hover:brightness-95"
-              >
-                Open in Phantom
-                <ArrowUpRight className="h-3.5 w-3.5" />
-              </a>
-              <a
-                href={`https://solflare.com/ul/v1/browse/${encodeURIComponent(
-                  typeof window !== "undefined" ? window.location.href : "https://mintcheck-solana.vercel.app/wallet"
-                )}?ref=${encodeURIComponent(
-                  typeof window !== "undefined" ? window.location.origin : "https://mintcheck-solana.vercel.app"
-                )}`}
-                className="inline-flex flex-1 items-center justify-center gap-1 rounded-full bg-[#141416] px-3.5 py-2 text-xs font-bold text-white transition hover:bg-black"
-              >
-                Open in Solflare
-                <ArrowUpRight className="h-3.5 w-3.5 text-[#AB9FF2]" />
-              </a>
-            </div>
-          </div>
-        )}
+        {/* Connected / Switch / Mobile Deep-Link Sheet */}
+        <AnimatePresence>
+          {walletSheet && (
+            <motion.div
+              initial={{ opacity: 0, y: -6 }}
+              animate={{ opacity: 1, y: 0 }}
+              exit={{ opacity: 0, y: -6 }}
+              className="mb-5 rounded-3xl border border-black/5 bg-white p-4 shadow-sm"
+            >
+              {connected ? (
+                <div className="space-y-3">
+                  <div className="flex items-center justify-between">
+                    <div>
+                      <p className="text-xs font-extrabold text-[#141416]">
+                        Connected to {connected.name}
+                      </p>
+                      <p className="font-mono text-[11px] text-black/50">
+                        {connected.address.slice(0, 8)}...{connected.address.slice(-8)}
+                      </p>
+                    </div>
+                    <button
+                      type="button"
+                      onClick={() => runScan(connected.address)}
+                      className="rounded-full bg-[#F5F2FF] px-3 py-1 text-[11px] font-bold text-[#6B5CE7] hover:bg-[#EAE4FF]"
+                    >
+                      Re-scan
+                    </button>
+                  </div>
+
+                  <div className="flex flex-wrap gap-2">
+                    <button
+                      type="button"
+                      onClick={handleSwitchWallet}
+                      className="inline-flex flex-1 items-center justify-center gap-1.5 rounded-full bg-[#AB9FF2] px-3.5 py-2 text-xs font-extrabold text-[#141416] transition hover:brightness-95"
+                    >
+                      <RefreshCw className="h-3.5 w-3.5" />
+                      Switch Wallet
+                    </button>
+                    <button
+                      type="button"
+                      onClick={handleDisconnect}
+                      className="inline-flex flex-1 items-center justify-center gap-1.5 rounded-full bg-rose-500/12 px-3.5 py-2 text-xs font-bold text-rose-700 transition hover:bg-rose-500/20"
+                    >
+                      <LogOut className="h-3.5 w-3.5" />
+                      Disconnect
+                    </button>
+                  </div>
+
+                  <p className="text-[11px] leading-relaxed text-black/50">
+                    To switch accounts inside {connected.name}, tap Disconnect
+                    above or change your active account in the wallet menu—Veto
+                    will auto-scan the new address.
+                  </p>
+                </div>
+              ) : (
+                <div className="space-y-3">
+                  <p className="text-xs font-extrabold text-[#141416]">
+                    {wallets.length > 0
+                      ? "Select a Solana wallet"
+                      : "Open Veto in a mobile wallet browser"}
+                  </p>
+
+                  {wallets.length > 0 && (
+                    <div className="flex flex-wrap gap-2">
+                      {wallets.map((w) => (
+                        <button
+                          key={w.id}
+                          type="button"
+                          onClick={() => connectWith(w)}
+                          className="inline-flex flex-1 items-center justify-center gap-1.5 rounded-full bg-[#141416] px-3.5 py-2 text-xs font-bold text-white transition hover:bg-black"
+                        >
+                          <Wallet className="h-3.5 w-3.5 text-[#AB9FF2]" />
+                          {w.name}
+                        </button>
+                      ))}
+                    </div>
+                  )}
+
+                  <p className="text-[11px] leading-relaxed text-black/50">
+                    {wallets.length > 0
+                      ? "Or open Veto in another mobile wallet app, or paste any address above:"
+                      : "Mobile Chrome cannot read wallet extensions directly. Launch in Phantom or Solflare, or paste any wallet address above."}
+                  </p>
+
+                  <div className="flex flex-wrap gap-2">
+                    <a
+                      href={`https://phantom.app/ul/browse/${encodeURIComponent(
+                        currentHref
+                      )}?ref=${encodeURIComponent(currentOrigin)}`}
+                      className="inline-flex flex-1 items-center justify-center gap-1 rounded-full bg-[#AB9FF2]/35 px-3.5 py-2 text-xs font-extrabold text-[#141416] transition hover:bg-[#AB9FF2]/55"
+                    >
+                      Open in Phantom
+                      <ArrowUpRight className="h-3.5 w-3.5" />
+                    </a>
+                    <a
+                      href={`https://solflare.com/ul/v1/browse/${encodeURIComponent(
+                        currentHref
+                      )}?ref=${encodeURIComponent(currentOrigin)}`}
+                      className="inline-flex flex-1 items-center justify-center gap-1 rounded-full bg-[#F5F2FF] px-3.5 py-2 text-xs font-bold text-[#141416] transition hover:bg-[#EAE4FF]"
+                    >
+                      Open in Solflare
+                      <ArrowUpRight className="h-3.5 w-3.5" />
+                    </a>
+                  </div>
+                </div>
+              )}
+            </motion.div>
+          )}
+        </AnimatePresence>
 
         {error && (
           <div className="mb-5 rounded-3xl bg-rose-500/10 p-4 text-xs font-semibold text-rose-800">
@@ -302,7 +536,6 @@ export default function WalletXRay({
             transition={{ type: "spring", stiffness: 250, damping: 26 }}
             className="mb-8 space-y-4"
           >
-            {/* Wallet Health Summary Card */}
             <section className="rounded-[32px] border border-black/5 bg-white p-5 shadow-[0_20px_60px_-20px_rgba(20,20,22,0.14)] sm:p-6">
               <div className="flex items-start justify-between gap-3">
                 <div className="min-w-0">
@@ -314,7 +547,7 @@ export default function WalletXRay({
                   </p>
                   <p className="mt-0.5 font-mono text-xs font-semibold text-black/50">
                     {report.solBalance.toFixed(3)} SOL ({fmtUsd(report.solValueUsd)}) ·{" "}
-                    {report.scannedTokenCount} tokens audited
+                    {pluralToken(report.scannedTokenCount)} audited
                   </p>
                 </div>
 
@@ -357,7 +590,9 @@ export default function WalletXRay({
                     Flagged
                   </p>
                   <p className="font-mono text-xs font-extrabold text-amber-700">
-                    {report.counts.highRiskCount + report.counts.cautionCount} tokens
+                    {pluralToken(
+                      report.counts.highRiskCount + report.counts.cautionCount
+                    )}
                   </p>
                 </div>
                 <div>
@@ -365,13 +600,12 @@ export default function WalletXRay({
                     Clean
                   </p>
                   <p className="font-mono text-xs font-extrabold text-emerald-700">
-                    {report.counts.safeCount} tokens
+                    {pluralToken(report.counts.safeCount)}
                   </p>
                 </div>
               </div>
             </section>
 
-            {/* Filter Pills + Token List */}
             <section className="rounded-[32px] border border-black/5 bg-white p-5 shadow-[0_14px_45px_-18px_rgba(20,20,22,0.1)] sm:p-6">
               <div className="mb-4 flex rounded-full bg-[#F5F2FF] p-1">
                 {(
