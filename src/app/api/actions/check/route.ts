@@ -23,7 +23,7 @@ function fmtUsdShort(val: number | null): string {
 }
 
 export async function OPTIONS() {
-  return new NextResponse(null, { status: 204, headers: ACTION_HEADERS });
+  return new NextResponse(null, { status: 200, headers: ACTION_HEADERS });
 }
 
 export async function GET(req: NextRequest) {
@@ -96,8 +96,9 @@ export async function GET(req: NextRequest) {
         links: {
           actions: [
             {
+              type: "transaction",
               label: `Attest ${report.token.symbol} (${report.score}/100) Onchain`,
-              href: `${origin}/api/actions/check?mint=${encodeURIComponent(mint)}`,
+              href: `${origin}/api/actions/check/${encodeURIComponent(mint)}`,
             },
           ],
         },

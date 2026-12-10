@@ -11,7 +11,7 @@ export async function GET() {
         },
         {
           pathPattern: "/check/*",
-          apiPath: "/api/actions/check?mint=*",
+          apiPath: "/api/actions/check/*",
         },
       ],
     },
@@ -20,5 +20,5 @@ export async function GET() {
 }
 
 export async function OPTIONS() {
-  return new NextResponse(null, { status: 204, headers: ACTION_HEADERS });
+  return new NextResponse(null, { status: 200, headers: ACTION_HEADERS });
 }
