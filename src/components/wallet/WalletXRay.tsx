@@ -75,6 +75,7 @@ export default function WalletXRay({
   const [loading, setLoading] = useState(Boolean(initialAddress));
   const [error, setError] = useState<string | null>(null);
   const [filter, setFilter] = useState<FilterTab>("all");
+  const [walletSheet, setWalletSheet] = useState(false);
 
   const runScan = useCallback(async (addr: string) => {
     const clean = addr.trim();
@@ -82,6 +83,7 @@ export default function WalletXRay({
     setInput(clean);
     setLoading(true);
     setError(null);
+    setWalletSheet(false);
     setFilter("all");
 
     try {
@@ -120,9 +122,8 @@ export default function WalletXRay({
     };
     const provider = w.phantom?.solana || w.solflare || w.solana;
     if (!provider) {
-      setError(
-        "No Solana wallet detected in this browser — paste any wallet address above to run a read-only X-Ray."
-      );
+      setError(null);
+      setWalletSheet((prev) => !prev);
       return;
     }
     try {
@@ -248,6 +249,42 @@ export default function WalletXRay({
             </button>
           ))}
         </div>
+
+        {walletSheet && (
+          <div className="mb-5 rounded-3xl border border-black/5 bg-white p-4 shadow-sm">
+            <p className="text-xs font-extrabold text-[#141416]">
+              Open Veto inside a mobile wallet browser
+            </p>
+            <p className="mt-1 text-[11px] leading-relaxed text-black/55">
+              Mobile Chrome cannot read wallet extensions directly. Launch inside
+              Phantom or Solflare to connect, or paste any wallet address above.
+            </p>
+            <div className="mt-3 flex flex-wrap gap-2">
+              <a
+                href={`https://phantom.app/ul/browse/${encodeURIComponent(
+                  typeof window !== "undefined" ? window.location.href : "https://mintcheck-solana.vercel.app/wallet"
+                )}?ref=${encodeURIComponent(
+                  typeof window !== "undefined" ? window.location.origin : "https://mintcheck-solana.vercel.app"
+                )}`}
+                className="inline-flex flex-1 items-center justify-center gap-1 rounded-full bg-[#AB9FF2] px-3.5 py-2 text-xs font-extrabold text-[#141416] transition hover:brightness-95"
+              >
+                Open in Phantom
+                <ArrowUpRight className="h-3.5 w-3.5" />
+              </a>
+              <a
+                href={`https://solflare.com/ul/v1/browse/${encodeURIComponent(
+                  typeof window !== "undefined" ? window.location.href : "https://mintcheck-solana.vercel.app/wallet"
+                )}?ref=${encodeURIComponent(
+                  typeof window !== "undefined" ? window.location.origin : "https://mintcheck-solana.vercel.app"
+                )}`}
+                className="inline-flex flex-1 items-center justify-center gap-1 rounded-full bg-[#141416] px-3.5 py-2 text-xs font-bold text-white transition hover:bg-black"
+              >
+                Open in Solflare
+                <ArrowUpRight className="h-3.5 w-3.5 text-[#AB9FF2]" />
+              </a>
+            </div>
+          </div>
+        )}
 
         {error && (
           <div className="mb-5 rounded-3xl bg-rose-500/10 p-4 text-xs font-semibold text-rose-800">
