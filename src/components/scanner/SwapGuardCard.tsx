@@ -27,6 +27,9 @@ type QuoteData = {
   safeSize3PctUsd: number | null;
   router: string;
   routeLabels: string[];
+  sellable?: boolean;
+  roundTripLossPct?: number | null;
+  transferFeePct?: number | null;
   status: "CLEAN" | "WATCH" | "VETO";
   headline: string;
 };
@@ -385,6 +388,43 @@ export default function SwapGuardCard({
                 <span>
                   ~3% slip: <strong>{fmtUsd(data.safeSize3PctUsd)}</strong>
                 </span>
+              </div>
+            </div>
+          )}
+
+          {/* Round-Trip Honeypot & Token-2022 Tax Check */}
+          {(data.sellable === false ||
+            data.roundTripLossPct !== null && data.roundTripLossPct !== undefined ||
+            (data.transferFeePct !== null && data.transferFeePct !== undefined)) && (
+            <div
+              className={`flex flex-wrap items-center justify-between gap-2 rounded-2xl px-3.5 py-2.5 text-[11px] ${
+                data.sellable === false ||
+                (data.roundTripLossPct ?? 0) >= 12 ||
+                (data.transferFeePct ?? 0) >= 5
+                  ? "bg-rose-500/12 text-rose-800"
+                  : (data.roundTripLossPct ?? 0) >= 4 || (data.transferFeePct ?? 0) >= 1
+                    ? "bg-amber-500/12 text-amber-900"
+                    : "bg-emerald-500/10 text-emerald-800"
+              }`}
+            >
+              <span className="font-extrabold">
+                {data.sellable === false
+                  ? "Honeypot Alert · Sell Route Failed"
+                  : "Round-Trip Check · Sellable"}
+              </span>
+              <div className="flex flex-wrap items-center gap-2.5 font-mono font-bold">
+                {data.roundTripLossPct !== null &&
+                  data.roundTripLossPct !== undefined && (
+                    <span>
+                      RT Loss: <strong>{data.roundTripLossPct.toFixed(2)}%</strong>
+                    </span>
+                  )}
+                {data.transferFeePct !== null &&
+                  data.transferFeePct !== undefined && (
+                    <span className="rounded-md bg-white/70 px-1.5 py-0.5 text-[10px]">
+                      Tax: {data.transferFeePct.toFixed(2)}%
+                    </span>
+                  )}
               </div>
             </div>
           )}

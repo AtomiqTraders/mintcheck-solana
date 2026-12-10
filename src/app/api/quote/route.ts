@@ -40,12 +40,15 @@ type QuotePayload = {
   router: string;
   routeLabels: string[];
   feeBps: number | null;
+  sellable: boolean;
+  roundTripLossPct: number | null;
+  transferFeePct: number | null;
   status: "CLEAN" | "WATCH" | "VETO";
   headline: string;
 };
 
-async function fetchTokenDecimals(mint: string) {
-  if (mint === WSOL_MINT) return 9;
+async function fetchTokenMintMeta(mint: string): Promise<{ decimals: number; transferFeePct: number | null }> {
+  if (mint === WSOL_MINT) return { decimals: 9, transferFeePct: null };
   try {
     const res = await fetch(RPC_URL, {
       method: "POST",
@@ -58,16 +61,37 @@ async function fetchTokenDecimals(mint: string) {
       }),
       cache: "no-store",
     });
-    if (!res.ok) return 6;
+    if (!res.ok) return { decimals: 6, transferFeePct: null };
     const json = (await res.json()) as {
       result?: {
-        value?: { data?: { parsed?: { info?: { decimals?: number } } } };
+        value?: {
+          data?: {
+            parsed?: {
+              info?: {
+                decimals?: number;
+                extensions?: Array<{
+                  extension?: string;
+                  state?: {
+                    newerTransferFee?: { transferFeeBasisPoints?: number };
+                    olderTransferFee?: { transferFeeBasisPoints?: number };
+                  };
+                }>;
+              };
+            };
+          };
+        };
       };
     };
-    const dec = json.result?.value?.data?.parsed?.info?.decimals;
-    return typeof dec === "number" && dec >= 0 && dec <= 18 ? dec : 6;
+    const info = json.result?.value?.data?.parsed?.info;
+    const dec = info?.decimals;
+    const decimals = typeof dec === "number" && dec >= 0 && dec <= 18 ? dec : 6;
+    let transferFeePct: number | null = null;
+    const feeExt = (info?.extensions || []).find((e) => e.extension === "transferFeeConfig");
+    const bps = feeExt?.state?.newerTransferFee?.transferFeeBasisPoints ?? feeExt?.state?.olderTransferFee?.transferFeeBasisPoints;
+    if (typeof bps === "number" && bps > 0) transferFeePct = bps / 100;
+    return { decimals, transferFeePct };
   } catch {
-    return 6;
+    return { decimals: 6, transferFeePct: null };
   }
 }
 
@@ -123,18 +147,14 @@ async function fetchCgPrices(mint: string) {
   return { solPriceUsd: null, tokenPriceUsd: null };
 }
 
-async function fetchJupiterOrder(mint: string, lamports: string) {
+async function fetchJupiterOrder(inputMint: string, outputMint: string, amount: string) {
   const jupKey = process.env.JUPITER_API_KEY || "";
   const headers: Record<string, string> = { Accept: "application/json" };
   if (jupKey) headers["x-api-key"] = jupKey;
 
   const urls = [
-    `https://api.jup.ag/swap/v2/order?inputMint=${WSOL_MINT}&outputMint=${encodeURIComponent(
-      mint
-    )}&amount=${lamports}`,
-    `https://api.jup.ag/swap/v1/quote?inputMint=${WSOL_MINT}&outputMint=${encodeURIComponent(
-      mint
-    )}&amount=${lamports}&slippageBps=100`,
+    `https://api.jup.ag/swap/v2/order?inputMint=${encodeURIComponent(inputMint)}&outputMint=${encodeURIComponent(outputMint)}&amount=${amount}`,
+    `https://api.jup.ag/swap/v1/quote?inputMint=${encodeURIComponent(inputMint)}&outputMint=${encodeURIComponent(outputMint)}&amount=${amount}&slippageBps=100`,
   ];
 
   let lastErr = "No live Jupiter route available for this token.";
@@ -185,11 +205,12 @@ export async function GET(req: NextRequest) {
     Math.round(rawSol * 1_000_000_000)
   ).toString();
 
-  const [jupRes, cgPrices, decimals] = await Promise.all([
-    fetchJupiterOrder(mint, lamports),
+  const [jupRes, cgPrices, mintMeta] = await Promise.all([
+    fetchJupiterOrder(WSOL_MINT, mint, lamports),
     fetchCgPrices(mint),
-    fetchTokenDecimals(mint),
+    fetchTokenMintMeta(mint),
   ]);
+  const { decimals, transferFeePct } = mintMeta;
 
   if (!jupRes.ok) {
     return NextResponse.json({ error: jupRes.error }, { status: 502 });
@@ -197,6 +218,15 @@ export async function GET(req: NextRequest) {
 
   const q = jupRes.data;
   const outTokens = Number(q.outAmount) / Math.pow(10, decimals);
+  const sellRes = await fetchJupiterOrder(mint, WSOL_MINT, String(q.outAmount));
+  const sellable = sellRes.ok;
+  let roundTripLossPct: number | null = null;
+  if (sellRes.ok && sellRes.data.outAmount) {
+    const backSol = Number(sellRes.data.outAmount) / 1_000_000_000;
+    if (Number.isFinite(backSol) && backSol >= 0) {
+      roundTripLossPct = Math.max(0, ((rawSol - backSol) / rawSol) * 100);
+    }
+  }
   if (!Number.isFinite(outTokens) || outTokens <= 0) {
     return NextResponse.json(
       { error: "Zero output returned by route." },
@@ -261,12 +291,28 @@ export async function GET(req: NextRequest) {
   const worstPenalty = effectivePenalty;
   let status: QuotePayload["status"] = "CLEAN";
   let headline = "Live Jupiter route tracks CoinGecko market price closely.";
-  if (worstPenalty >= 5) {
+  if (!sellable) {
+    status = "VETO";
+    headline = "Reverse sell route failed — possible honeypot or frozen pool.";
+  } else if (transferFeePct !== null && transferFeePct >= 5) {
+    status = "VETO";
+    headline = `High Token-2022 transfer tax (${transferFeePct.toFixed(1)}%) detected on-chain.`;
+  } else if (roundTripLossPct !== null && roundTripLossPct >= 12) {
+    status = "VETO";
+    headline = `Severe round-trip loss (${roundTripLossPct.toFixed(1)}%) — high tax or thin exit.`;
+  } else if (worstPenalty >= 5) {
     status = "VETO";
     headline = `Wide swap penalty (${worstPenalty.toFixed(1)}%) — reduce size or skip this pool.`;
-  } else if (worstPenalty >= 1.5) {
+  } else if (
+    worstPenalty >= 1.5 ||
+    (roundTripLossPct !== null && roundTripLossPct >= 4) ||
+    (transferFeePct !== null && transferFeePct >= 1)
+  ) {
     status = "WATCH";
-    headline = `Noticeable spread/impact (${worstPenalty.toFixed(1)}%) at ${rawSol} SOL.`;
+    headline =
+      roundTripLossPct !== null && roundTripLossPct >= 4
+        ? `Noticeable round-trip cost (${roundTripLossPct.toFixed(1)}%) at ${rawSol} SOL.`
+        : `Noticeable spread/impact (${worstPenalty.toFixed(1)}%) at ${rawSol} SOL.`;
   }
 
   const payload: QuotePayload = {
@@ -286,6 +332,9 @@ export async function GET(req: NextRequest) {
     router: q.router || "Metis",
     routeLabels,
     feeBps: typeof q.feeBps === "number" ? q.feeBps : null,
+    sellable,
+    roundTripLossPct,
+    transferFeePct,
     status,
     headline,
   };
