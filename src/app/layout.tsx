@@ -15,6 +15,7 @@ const mono = JetBrains_Mono({
 });
 
 export const metadata: Metadata = {
+  metadataBase: new URL("https://mintcheck-solana.vercel.app"),
   title: "Veto — Pre-Swap Solana Token Safety & Blinks",
   description:
     "Check mint authorities, DEX liquidity, and whale concentration on any Solana token in seconds. Powered by CoinGecko Onchain API and Solana RPC.",

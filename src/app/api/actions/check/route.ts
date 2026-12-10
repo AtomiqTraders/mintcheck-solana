@@ -91,7 +91,7 @@ export async function GET(req: NextRequest) {
         type: "action",
         icon,
         title: `Veto: ${report.token.symbol} — ${report.verdict.replace("_", " ")} (${report.score}/100)`,
-        description: `${report.summary} Liquidity: ${fmtUsdShort(report.token.totalReserveUsd)} | Mint Auth: ${mintAuthLabel} | Freeze Auth: ${freezeAuthLabel} | Top Non-LP Whale: ${whaleLabel}. Data powered by Coingecko API & Solana RPC.`,
+        description: `${report.headline}. Liquidity: ${fmtUsdShort(report.token.totalReserveUsd)} | Mint Auth: ${mintAuthLabel} | Freeze Auth: ${freezeAuthLabel} | Top Non-LP Whale: ${whaleLabel}. Data powered by Coingecko API & Solana RPC.`,
         label: `Sign ${report.verdict.replace("_", " ")} Receipt`,
         links: {
           actions: [
