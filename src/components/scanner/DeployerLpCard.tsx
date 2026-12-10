@@ -157,29 +157,42 @@ export default function DeployerLpCard({
           </div>
 
           {/* 2. Metaplex Metadata Mutability */}
-          <div className="flex items-center justify-between gap-3 rounded-2xl bg-[#F8F7FC] p-3.5">
-            <div className="flex items-center gap-2">
-              <FileCode2 className="h-4 w-4 shrink-0 text-[#6B5CE7]" />
-              <div>
-                <p className="text-[10px] font-bold text-black/45 uppercase">
-                  On-Chain Metadata
-                </p>
-                <p className="text-xs font-extrabold text-[#141416]">
-                  {data.metadata.label}
-                </p>
+          <div className="rounded-2xl bg-[#F8F7FC] p-3.5">
+            <div className="flex items-center justify-between gap-3">
+              <div className="flex items-center gap-2">
+                <FileCode2 className="h-4 w-4 shrink-0 text-[#6B5CE7]" />
+                <div>
+                  <p className="text-[10px] font-bold text-black/45 uppercase">
+                    On-Chain Metadata
+                  </p>
+                  <p className="text-xs font-extrabold text-[#141416]">
+                    {data.metadata.label}
+                  </p>
+                </div>
               </div>
+              {data.metadata.isMutable !== null ? (
+                <span
+                  className={`shrink-0 rounded-full px-2.5 py-0.5 font-mono text-[10px] font-extrabold ${
+                    data.metadata.isMutable
+                      ? "bg-amber-500/15 text-amber-800"
+                      : "bg-emerald-500/15 text-emerald-700"
+                  }`}
+                >
+                  {data.metadata.isMutable ? "Mutable" : "Immutable"}
+                </span>
+              ) : (
+                <span className="shrink-0 rounded-full bg-black/5 px-2.5 py-0.5 font-mono text-[10px] font-extrabold text-black/55">
+                  Off-PDA
+                </span>
+              )}
             </div>
-            {data.metadata.isMutable !== null && (
-              <span
-                className={`shrink-0 rounded-full px-2.5 py-0.5 font-mono text-[10px] font-extrabold ${
-                  data.metadata.isMutable
-                    ? "bg-amber-500/15 text-amber-800"
-                    : "bg-emerald-500/15 text-emerald-700"
-                }`}
-              >
-                {data.metadata.isMutable ? "Mutable" : "Locked"}
-              </span>
-            )}
+            <p className="mt-1.5 text-[11px] font-medium text-black/60">
+              {data.metadata.isMutable === true
+                ? "Update authority can still change the token name, ticker, or logo."
+                : data.metadata.isMutable === false
+                  ? "Name, ticker, and logo are permanently locked on-chain."
+                  : "Metadata is managed outside standard Metaplex PDA (e.g. Token-2022 extension)."}
+            </p>
           </div>
 
           {/* 3. Creator / Deployer Wallet Inspection */}
