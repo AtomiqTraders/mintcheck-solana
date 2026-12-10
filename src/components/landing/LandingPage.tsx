@@ -8,6 +8,7 @@ import { ArrowRight, ArrowUpRight, Search, Flame, Clipboard } from "lucide-react
 import { VetoWordmark } from "@/components/VetoLogo";
 import { ScrollProgressBar } from "@/components/MotionPrimitives";
 import HeroPreview from "@/components/landing/HeroPreview";
+import InstallAppButton from "@/components/landing/InstallAppButton";
 import FeatureBento from "@/components/landing/FeatureBento";
 import type { TrendingTokenItem } from "@/lib/types";
 
@@ -182,6 +183,8 @@ export default function LandingPage() {
           </motion.button>
         </motion.form>
 
+        <InstallAppButton variant="hero" />
+
         <HeroPreview />
       </section>
 
@@ -294,6 +297,7 @@ export default function LandingPage() {
                 <ArrowRight className="h-4 w-4 text-[#AB9FF2]" />
               </Link>
             </motion.div>
+            <InstallAppButton variant="cta" />
             <motion.div whileTap={{ scale: 0.95 }}>
               <Link
                 href="/check/Dfh5DzRgSvvCFDoYc2ciTkMrbDfRKybA4SoFbPmApump"

@@ -1,4 +1,5 @@
-import type { Metadata } from "next";
+import type { Metadata, Viewport } from "next";
+import PwaRegister from "@/components/PwaRegister";
 import { Plus_Jakarta_Sans, JetBrains_Mono } from "next/font/google";
 import "./globals.css";
 
@@ -14,7 +15,16 @@ const mono = JetBrains_Mono({
   variable: "--font-mono",
 });
 
+export const viewport: Viewport = {
+  themeColor: "#F5F2FF",
+};
+
 export const metadata: Metadata = {
+  appleWebApp: {
+    capable: true,
+    title: "Veto",
+    statusBarStyle: "default",
+  },
   metadataBase: new URL("https://mintcheck-solana.vercel.app"),
   title: "Veto — Pre-Swap Solana Token Safety & Blinks",
   description:
@@ -48,6 +58,7 @@ export default function RootLayout({
   return (
     <html lang="en" className={`${jakarta.variable} ${mono.variable}`}>
       <body className="min-h-screen bg-[#F5F2FF] font-sans text-[#141416] antialiased selection:bg-[#AB9FF2]/40">
+        <PwaRegister />
         {children}
       </body>
     </html>
