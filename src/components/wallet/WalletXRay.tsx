@@ -21,11 +21,13 @@ import ScanLoader from "@/components/scanner/ScanLoader";
 import type { WalletHolding } from "@/app/api/wallet/route";
 import type { WalletPnlSummary } from "@/lib/walletPnl";
 import WalletPnlCard from "@/components/wallet/WalletPnlCard";
-import { Bookmark, Trash2 } from "lucide-react";
+import { Bookmark, Trash2, Flame, ArrowUpDown } from "lucide-react";
 import {
   getTrackedWallets,
   removeTrackedWallet,
   toggleTrackedWallet,
+  saveTrackedWallets,
+  type SmartMoneyActivityItem,
   type TrackedWalletEntry,
 } from "@/lib/trackedWallets";
 
@@ -135,6 +137,68 @@ export default function WalletXRay({
   const [input, setInput] = useState(initialAddress || "");
   const [report, setReport] = useState<WalletReport | null>(null);
   const [tracked, setTracked] = useState<TrackedWalletEntry[]>([]);
+  const [sortBy, setSortBy] = useState<"pnl" | "winRate">("pnl");
+  const [batchRefreshing, setBatchRefreshing] = useState(false);
+  const [activityFeed, setActivityFeed] = useState<SmartMoneyActivityItem[]>([]);
+
+  const refreshAllTracked = async (listToRefresh: TrackedWalletEntry[]) => {
+    if (listToRefresh.length === 0) return;
+    setBatchRefreshing(true);
+    try {
+      const settled = await Promise.all(
+        listToRefresh.map(async (w) => {
+          try {
+            const res = await fetch(`/api/wallet?address=${encodeURIComponent(w.address)}`);
+            if (!res.ok) return { entry: w, moves: [] as SmartMoneyActivityItem[] };
+            const data = await res.json();
+            const nextEntry: TrackedWalletEntry = {
+              ...w,
+              netPnlUsd: typeof data?.pnl?.netPnlUsd === "number" ? data.pnl.netPnlUsd : w.netPnlUsd,
+              winRatePct: typeof data?.pnl?.winRatePct === "number" ? data.pnl.winRatePct : w.winRatePct,
+              tier: data?.pnl?.tier ?? w.tier,
+              lastRefreshedAt: Date.now(),
+            };
+            const rawTokens = Array.isArray(data?.pnl?.tokens) ? data.pnl.tokens : Array.isArray(data?.pnl?.topTokens) ? data.pnl.topTokens : [];
+            const moves: SmartMoneyActivityItem[] = rawTokens.slice(0, 2).map((t: Record<string, unknown>, idx: number) => {
+              const sym = String(t.symbol || t.ticker || "TOKEN");
+              const mintVal = typeof t.mint === "string" ? t.mint : null;
+              const buys = Number(t.buys || t.buyCount || 0);
+              const sells = Number(t.sells || t.sellCount || 0);
+              const pnlVal = typeof t.pnlUsd === "number" ? t.pnlUsd : typeof t.netPnlUsd === "number" ? t.netPnlUsd : null;
+              const actionLabel = buys > 0 || sells > 0 ? `${buys}B / ${sells}S` : "Active position";
+              const pnlLabel = pnlVal !== null ? `${pnlVal >= 0 ? "+" : "-"}${Math.abs(pnlVal) >= 1000 ? `${(Math.abs(pnlVal) / 1000).toFixed(1)}K` : Math.abs(pnlVal).toFixed(0)}` : "Tracked";
+              return {
+                id: `${w.address}-${sym}-${idx}`,
+                address: w.address,
+                label: w.label,
+                symbol: sym,
+                mint: mintVal,
+                pnlUsd: pnlVal,
+                buys,
+                sells,
+                tier: nextEntry.tier,
+                summary: `${actionLabel} · ${pnlLabel}`,
+              };
+            });
+            return { entry: nextEntry, moves };
+          } catch {
+            return { entry: w, moves: [] as SmartMoneyActivityItem[] };
+          }
+        })
+      );
+      const updatedEntries = settled.map((s) => s.entry);
+      saveTrackedWallets(updatedEntries);
+      setTracked(updatedEntries);
+      setActivityFeed(settled.flatMap((s) => s.moves).slice(0, 8));
+    } finally {
+      setBatchRefreshing(false);
+    }
+  };
+
+  const sortedTracked = [...tracked].sort((a, b) => {
+    if (sortBy === "winRate") return (b.winRatePct ?? -1) - (a.winRatePct ?? -1);
+    return (b.netPnlUsd ?? -Infinity) - (a.netPnlUsd ?? -Infinity);
+  });
   useEffect(() => {
     setTracked(getTrackedWallets());
   }, []);
@@ -402,12 +466,33 @@ export default function WalletXRay({
 
         {tracked.length > 0 && (
           <div className="mb-4 rounded-3xl border border-black/5 bg-white/85 p-3 shadow-2xs">
-            <div className="mb-2 flex items-center gap-1.5 px-1 text-[10px] font-extrabold tracking-wide text-[#6B5CE7] uppercase">
-              <Bookmark className="h-3 w-3" />
-              Tracked Wallets ({tracked.length})
+            <div className="mb-2 flex flex-wrap items-center justify-between gap-2 px-1">
+              <div className="flex items-center gap-1.5 text-[10px] font-extrabold tracking-wide text-[#6B5CE7] uppercase">
+                <Bookmark className="h-3 w-3" />
+                Tracked Wallets ({tracked.length})
+              </div>
+              <div className="flex items-center gap-1.5">
+                <button
+                  type="button"
+                  onClick={() => setSortBy((prev) => (prev === "pnl" ? "winRate" : "pnl"))}
+                  className="inline-flex items-center gap-1 rounded-full bg-[#F5F2FF] px-2.5 py-0.5 text-[10px] font-extrabold text-[#4C3DC9] hover:bg-[#EAE4FF]"
+                >
+                  <ArrowUpDown className="h-2.5 w-2.5" />
+                  {sortBy === "pnl" ? "Sort: PnL" : "Sort: Win Rate"}
+                </button>
+                <button
+                  type="button"
+                  disabled={batchRefreshing}
+                  onClick={() => refreshAllTracked(tracked)}
+                  className="inline-flex items-center gap-1 rounded-full bg-[#141416] px-2.5 py-0.5 text-[10px] font-extrabold text-white hover:bg-black disabled:opacity-50"
+                >
+                  <RefreshCw className={`h-2.5 w-2.5 ${batchRefreshing ? "animate-spin" : ""}`} />
+                  {batchRefreshing ? "Refreshing..." : "Refresh All"}
+                </button>
+              </div>
             </div>
             <div className="flex flex-wrap gap-1.5">
-              {tracked.map((w) => (
+              {sortedTracked.map((w) => (
                 <div
                   key={w.address}
                   className="inline-flex items-center gap-1 rounded-full border border-black/5 bg-[#F8F7FC] pl-2.5 pr-1.5 py-1 text-[11px] font-bold text-[#141416]"
@@ -447,6 +532,31 @@ export default function WalletXRay({
                 </div>
               ))}
             </div>
+        {activityFeed.length > 0 && (
+          <div className="mt-2.5 border-t border-black/5 pt-2.5">
+            <div className="mb-1.5 flex items-center gap-1 px-1 text-[10px] font-extrabold tracking-wide text-black/45 uppercase">
+              <Flame className="h-3 w-3 text-[#6B5CE7]" />
+              Smart-Money Token Activity
+            </div>
+            <div className="flex flex-wrap gap-1.5">
+              {activityFeed.map((act) => (
+                <button
+                  key={act.id}
+                  type="button"
+                  onClick={() => {
+                    setInput(act.address);
+                    runScan(act.address);
+                  }}
+                  className="inline-flex items-center gap-1.5 rounded-2xl bg-[#F5F2FF]/80 px-2.5 py-1 text-[10px] font-bold text-[#141416] hover:bg-[#EAE4FF]"
+                >
+                  <span className="font-mono text-[#4C3DC9]">{act.label}</span>
+                  <span>${act.symbol}</span>
+                  <span className="text-black/50">{act.summary}</span>
+                </button>
+              ))}
+            </div>
+          </div>
+        )}
           </div>
         )}
 

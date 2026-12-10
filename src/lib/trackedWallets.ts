@@ -5,6 +5,20 @@ export type TrackedWalletEntry = {
   winRatePct: number | null;
   tier: "SMART_MONEY" | "PROFITABLE" | "UNDERWATER" | "ACTIVE" | null;
   trackedAt: number;
+  lastRefreshedAt?: number;
+};
+
+export type SmartMoneyActivityItem = {
+  id: string;
+  address: string;
+  label: string;
+  symbol: string;
+  mint: string | null;
+  pnlUsd: number | null;
+  buys: number;
+  sells: number;
+  tier: TrackedWalletEntry["tier"];
+  summary: string;
 };
 
 const STORAGE_KEY = "veto_tracked_wallets_v1";
@@ -21,10 +35,10 @@ export function getTrackedWallets(): TrackedWalletEntry[] {
   }
 }
 
-function writeTracked(items: TrackedWalletEntry[]) {
+export function saveTrackedWallets(items: TrackedWalletEntry[]) {
   if (typeof window === "undefined") return;
   try {
-    window.localStorage.setItem(STORAGE_KEY, JSON.stringify(items));
+    window.localStorage.setItem(STORAGE_KEY, JSON.stringify(items.slice(0, 12)));
   } catch {}
 }
 
@@ -34,12 +48,12 @@ export function toggleTrackedWallet(entry: TrackedWalletEntry): TrackedWalletEnt
   const next = exists
     ? list.filter((w) => w.address !== entry.address)
     : [entry, ...list.filter((w) => w.address !== entry.address)].slice(0, 12);
-  writeTracked(next);
+  saveTrackedWallets(next);
   return next;
 }
 
 export function removeTrackedWallet(address: string): TrackedWalletEntry[] {
   const next = getTrackedWallets().filter((w) => w.address !== address);
-  writeTracked(next);
+  saveTrackedWallets(next);
   return next;
 }
