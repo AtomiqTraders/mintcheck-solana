@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { motion, AnimatePresence } from "motion/react";
 import { Lock, Unlock, ExternalLink } from "lucide-react";
 import type { MintCheckReport } from "@/lib/types";
@@ -21,6 +21,32 @@ function fmtUsd(val: number | null): string {
 
 export default function AuditTabs({ report }: { report: MintCheckReport }) {
   const [tab, setTab] = useState<TabId>("audit");
+  const [walletTags, setWalletTags] = useState<
+    Record<string, { isFresh: boolean; isCreator: boolean; txCount: number | null }>
+  >({});
+
+  useEffect(() => {
+    if (tab !== "holders" || report.holders.list.length === 0) return;
+    const addrs = report.holders.list
+      .slice(0, 10)
+      .filter((h) => !h.isLiquidityOrBurn)
+      .map((h) => h.address);
+    if (addrs.length === 0) return;
+    let active = true;
+    fetch("/api/wallet-tags", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ mint: report.mint, addresses: addrs }),
+    })
+      .then((r) => (r.ok ? r.json() : null))
+      .then((json) => {
+        if (active && json?.tags) setWalletTags(json.tags);
+      })
+      .catch(() => {});
+    return () => {
+      active = false;
+    };
+  }, [tab, report.mint, report.holders.list]);
 
   const tabs: { id: TabId; label: string }[] = [
     { id: "audit", label: `Audit (${report.checks.length})` },
@@ -142,6 +168,23 @@ export default function AuditTabs({ report }: { report: MintCheckReport }) {
                         {h.label}
                       </span>
                     ) : null}
+                    {!h.isLiquidityOrBurn && walletTags[h.address]?.isCreator && (
+                      <span className="rounded-full bg-rose-500/15 px-2 py-0.5 font-mono text-[9px] font-extrabold text-rose-700">
+                        CREATOR
+                      </span>
+                    )}
+                    {!h.isLiquidityOrBurn && walletTags[h.address]?.isFresh && (
+                      <span
+                        title={
+                          walletTags[h.address]?.txCount !== null
+                            ? `${walletTags[h.address].txCount} recent on-chain txs`
+                            : "Freshly funded wallet"
+                        }
+                        className="rounded-full bg-amber-500/15 px-2 py-0.5 font-mono text-[9px] font-extrabold text-amber-800"
+                      >
+                        FRESH
+                      </span>
+                    )}
                   </div>
                   <div className="text-right font-mono">
                     <span className="font-bold text-[#141416]">
