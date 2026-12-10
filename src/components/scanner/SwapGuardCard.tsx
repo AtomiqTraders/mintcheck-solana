@@ -9,6 +9,7 @@ import {
   ShieldAlert,
   RefreshCw,
   ExternalLink,
+  Gauge,
 } from "lucide-react";
 
 type QuoteData = {
@@ -19,20 +20,25 @@ type QuoteData = {
   outUsdValue: number | null;
   jupExecPriceUsd: number | null;
   cgMarketPriceUsd: number | null;
+  solPriceUsd: number | null;
   priceGapPct: number | null;
   priceImpactPct: number | null;
+  safeSize1PctUsd: number | null;
+  safeSize3PctUsd: number | null;
   router: string;
   routeLabels: string[];
   status: "CLEAN" | "WATCH" | "VETO";
   headline: string;
 };
 
-const PRESETS = [0.25, 1, 5, 10];
+const SOL_PRESETS = [0.25, 1, 5, 10];
+const USD_PRESETS = [100, 500, 2500, 10000];
 const WSOL = "So11111111111111111111111111111111111111112";
 
 function fmtUsd(v: number | null): string {
   if (v === null) return "N/A";
-  if (v >= 1_000) return `$${(v / 1_000).toFixed(2)}K`;
+  if (v >= 1_000_000) return `$${(v / 1_000_000).toFixed(2)}M`;
+  if (v >= 1_000) return `$${(v / 1_000).toFixed(1)}K`;
   if (v >= 1) return `$${v.toFixed(2)}`;
   return `$${v.toFixed(4)}`;
 }
@@ -59,7 +65,9 @@ export default function SwapGuardCard({
   mint: string;
   symbol: string;
 }) {
+  const [unitMode, setUnitMode] = useState<"SOL" | "USD">("SOL");
   const [solAmount, setSolAmount] = useState<number>(1);
+  const [usdTarget, setUsdTarget] = useState<number | null>(null);
   const [customInput, setCustomInput] = useState<string>("1");
   const [data, setData] = useState<QuoteData | null>(null);
   const [loading, setLoading] = useState(true);
@@ -68,11 +76,14 @@ export default function SwapGuardCard({
   const fetchQuote = useCallback(
     async (amt: number) => {
       if (mint === WSOL) return;
+      const clamped = Math.max(0.01, Math.min(500, amt));
       setLoading(true);
       setError(null);
       try {
         const res = await fetch(
-          `/api/quote?mint=${encodeURIComponent(mint)}&sol=${encodeURIComponent(String(amt))}`
+          `/api/quote?mint=${encodeURIComponent(mint)}&sol=${encodeURIComponent(
+            String(clamped)
+          )}`
         );
         const json = await res.json();
         if (!res.ok) {
@@ -92,25 +103,48 @@ export default function SwapGuardCard({
   );
 
   useEffect(() => {
+    setUnitMode("SOL");
     setSolAmount(1);
+    setUsdTarget(null);
     setCustomInput("1");
     fetchQuote(1);
   }, [mint, fetchQuote]);
 
   if (mint === WSOL) return null;
 
-  const selectPreset = (amt: number) => {
+  const fallbackSolPrice = data?.solPriceUsd && data.solPriceUsd > 0 ? data.solPriceUsd : 150;
+
+  const selectSolPreset = (amt: number) => {
+    setUnitMode("SOL");
+    setUsdTarget(null);
     setSolAmount(amt);
     setCustomInput(String(amt));
     fetchQuote(amt);
+  };
+
+  const selectUsdPreset = (usd: number) => {
+    setUnitMode("USD");
+    setUsdTarget(usd);
+    setCustomInput(String(usd));
+    const estSol = Number((usd / fallbackSolPrice).toFixed(4));
+    setSolAmount(estSol);
+    fetchQuote(estSol);
   };
 
   const applyCustom = (e: React.FormEvent) => {
     e.preventDefault();
     const n = Number(customInput);
     if (!Number.isFinite(n) || n <= 0) return;
-    setSolAmount(n);
-    fetchQuote(n);
+    if (unitMode === "USD") {
+      setUsdTarget(n);
+      const estSol = Number((n / fallbackSolPrice).toFixed(4));
+      setSolAmount(estSol);
+      fetchQuote(estSol);
+    } else {
+      setUsdTarget(null);
+      setSolAmount(n);
+      fetchQuote(n);
+    }
   };
 
   const badge =
@@ -134,55 +168,93 @@ export default function SwapGuardCard({
 
   return (
     <section className="rounded-[32px] border border-black/5 bg-white p-5 shadow-[0_14px_45px_-18px_rgba(20,20,22,0.1)] sm:p-6">
-      <div className="mb-3 flex items-center justify-between gap-2">
+      <div className="mb-3 flex items-start justify-between gap-2">
         <div>
           <div className="inline-flex items-center gap-1.5 text-[11px] font-extrabold tracking-wide text-[#6B5CE7] uppercase">
             <ArrowRightLeft className="h-3.5 w-3.5" />
-            Pre-Swap Quote Guard
+            Pre-Swap Quote &amp; Safe Size Guard
           </div>
           <p className="mt-0.5 text-[11px] text-black/50">
-            Live Jupiter v2 route vs. CoinGecko market price
+            Live Jupiter route vs. CoinGecko price + safe entry sizing
           </p>
         </div>
 
-        <button
-          type="button"
-          disabled={loading}
-          onClick={() => fetchQuote(solAmount)}
-          title="Refresh live quote"
-          className="inline-flex items-center gap-1 rounded-full bg-[#F5F2FF] px-3 py-1.5 text-[11px] font-bold text-[#141416] transition hover:bg-[#EAE4FF] disabled:opacity-50"
-        >
-          <RefreshCw className={`h-3 w-3 ${loading ? "animate-spin" : ""}`} />
-          Quote
-        </button>
+        <div className="flex items-center gap-1">
+          <div className="flex rounded-full bg-[#F5F2FF] p-0.5 text-[10px] font-extrabold">
+            {(["SOL", "USD"] as const).map((m) => (
+              <button
+                key={m}
+                type="button"
+                onClick={() => {
+                  setUnitMode(m);
+                  setCustomInput(
+                    m === "USD"
+                      ? String(usdTarget ?? Math.round(solAmount * fallbackSolPrice))
+                      : String(solAmount)
+                  );
+                }}
+                className={`rounded-full px-2.5 py-1 transition ${
+                  unitMode === m
+                    ? "bg-[#141416] text-white"
+                    : "text-black/55 hover:text-[#141416]"
+                }`}
+              >
+                {m}
+              </button>
+            ))}
+          </div>
+          <button
+            type="button"
+            disabled={loading}
+            onClick={() => fetchQuote(solAmount)}
+            title="Refresh live quote"
+            className="inline-flex items-center rounded-full bg-[#F5F2FF] p-1.5 text-[#141416] transition hover:bg-[#EAE4FF] disabled:opacity-50"
+          >
+            <RefreshCw className={`h-3 w-3 ${loading ? "animate-spin" : ""}`} />
+          </button>
+        </div>
       </div>
 
-      {/* SOL Size Selector */}
+      {/* Size Presets (SOL or USD) + Custom Input */}
       <div className="mb-3 flex flex-wrap items-center gap-1.5">
-        {PRESETS.map((amt) => (
-          <button
-            key={amt}
-            type="button"
-            onClick={() => selectPreset(amt)}
-            className={`rounded-full px-3 py-1 font-mono text-[11px] font-extrabold transition ${
-              solAmount === amt
-                ? "bg-[#141416] text-white"
-                : "bg-[#F5F2FF] text-black/60 hover:text-[#141416]"
-            }`}
-          >
-            {amt} SOL
-          </button>
-        ))}
+        {unitMode === "SOL"
+          ? SOL_PRESETS.map((amt) => (
+              <button
+                key={amt}
+                type="button"
+                onClick={() => selectSolPreset(amt)}
+                className={`rounded-full px-3 py-1 font-mono text-[11px] font-extrabold transition ${
+                  usdTarget === null && solAmount === amt
+                    ? "bg-[#141416] text-white"
+                    : "bg-[#F5F2FF] text-black/60 hover:text-[#141416]"
+                }`}
+              >
+                {amt} SOL
+              </button>
+            ))
+          : USD_PRESETS.map((usd) => (
+              <button
+                key={usd}
+                type="button"
+                onClick={() => selectUsdPreset(usd)}
+                className={`rounded-full px-3 py-1 font-mono text-[11px] font-extrabold transition ${
+                  usdTarget === usd
+                    ? "bg-[#141416] text-white"
+                    : "bg-[#F5F2FF] text-black/60 hover:text-[#141416]"
+                }`}
+              >
+                ${usd >= 1000 ? `${usd / 1000}K` : usd}
+              </button>
+            ))}
 
         <form onSubmit={applyCustom} className="ml-auto flex items-center gap-1">
           <input
             type="number"
-            step="0.1"
-            min="0.01"
-            max="500"
+            step={unitMode === "USD" ? "25" : "0.1"}
+            min={unitMode === "USD" ? "5" : "0.01"}
             value={customInput}
             onChange={(e) => setCustomInput(e.target.value)}
-            aria-label="Custom SOL amount"
+            aria-label={`Custom ${unitMode} amount`}
             className="w-16 rounded-full border border-black/10 bg-[#F8F7FC] px-2.5 py-1 text-center font-mono text-[11px] font-bold text-[#141416] outline-none focus:border-[#AB9FF2]"
           />
           <button
@@ -275,6 +347,24 @@ export default function SwapGuardCard({
               </p>
             </div>
           </div>
+
+          {/* Safe Size Estimator (~1% and ~3% thresholds) */}
+          {(data.safeSize1PctUsd !== null || data.safeSize3PctUsd !== null) && (
+            <div className="flex flex-wrap items-center justify-between gap-2 rounded-2xl bg-[#F5F2FF]/80 px-3.5 py-2.5 text-[11px]">
+              <span className="inline-flex items-center gap-1.5 font-extrabold text-[#4C3DC9]">
+                <Gauge className="h-3.5 w-3.5" />
+                Est. Safe Size
+              </span>
+              <div className="flex items-center gap-3 font-mono font-bold text-[#141416]">
+                <span>
+                  ~1% slip: <strong>{fmtUsd(data.safeSize1PctUsd)}</strong>
+                </span>
+                <span>
+                  ~3% slip: <strong>{fmtUsd(data.safeSize3PctUsd)}</strong>
+                </span>
+              </div>
+            </div>
+          )}
 
           {/* Router Legs + Direct Jupiter Handoff */}
           <div className="flex flex-wrap items-center justify-between gap-2 pt-0.5">

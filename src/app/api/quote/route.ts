@@ -35,6 +35,8 @@ type QuotePayload = {
   solPriceUsd: number | null;
   priceGapPct: number | null;
   priceImpactPct: number | null;
+  safeSize1PctUsd: number | null;
+  safeSize3PctUsd: number | null;
   router: string;
   routeLabels: string[];
   feeBps: number | null;
@@ -58,7 +60,9 @@ async function fetchTokenDecimals(mint: string) {
     });
     if (!res.ok) return 6;
     const json = (await res.json()) as {
-      result?: { value?: { data?: { parsed?: { info?: { decimals?: number } } } } };
+      result?: {
+        value?: { data?: { parsed?: { info?: { decimals?: number } } } };
+      };
     };
     const dec = json.result?.value?.data?.parsed?.info?.decimals;
     return typeof dec === "number" && dec >= 0 && dec <= 18 ? dec : 6;
@@ -95,13 +99,17 @@ async function fetchCgPrices(mint: string) {
       const res = await fetch(t.url, { headers: t.headers, cache: "no-store" });
       if (!res.ok) continue;
       const body = (await res.json()) as {
-        data?: Array<{ attributes?: { address?: string; price_usd?: string | null } }>;
+        data?: Array<{
+          attributes?: { address?: string; price_usd?: string | null };
+        }>;
       };
       let solPriceUsd: number | null = null;
       let tokenPriceUsd: number | null = null;
       for (const item of body.data || []) {
         const addr = item.attributes?.address;
-        const p = item.attributes?.price_usd ? Number(item.attributes.price_usd) : null;
+        const p = item.attributes?.price_usd
+          ? Number(item.attributes.price_usd)
+          : null;
         if (p !== null && Number.isFinite(p) && p > 0) {
           if (addr === WSOL_MINT) solPriceUsd = p;
           if (addr === mint) tokenPriceUsd = p;
@@ -154,7 +162,10 @@ export async function GET(req: NextRequest) {
   const rawSol = Number(req.nextUrl.searchParams.get("sol") || "1");
 
   if (!isValidSolanaAddress(mint)) {
-    return NextResponse.json({ error: "Invalid Solana token mint." }, { status: 400 });
+    return NextResponse.json(
+      { error: "Invalid Solana token mint." },
+      { status: 400 }
+    );
   }
   if (mint === WSOL_MINT) {
     return NextResponse.json(
@@ -169,7 +180,10 @@ export async function GET(req: NextRequest) {
     );
   }
 
-  const lamports = Math.max(1_000_000, Math.round(rawSol * 1_000_000_000)).toString();
+  const lamports = Math.max(
+    1_000_000,
+    Math.round(rawSol * 1_000_000_000)
+  ).toString();
 
   const [jupRes, cgPrices, decimals] = await Promise.all([
     fetchJupiterOrder(mint, lamports),
@@ -184,7 +198,10 @@ export async function GET(req: NextRequest) {
   const q = jupRes.data;
   const outTokens = Number(q.outAmount) / Math.pow(10, decimals);
   if (!Number.isFinite(outTokens) || outTokens <= 0) {
-    return NextResponse.json({ error: "Zero output returned by route." }, { status: 502 });
+    return NextResponse.json(
+      { error: "Zero output returned by route." },
+      { status: 502 }
+    );
   }
 
   const jupInUsd = q.inUsdValue !== undefined ? Number(q.inUsdValue) : null;
@@ -200,11 +217,15 @@ export async function GET(req: NextRequest) {
   const cgMarketPriceUsd = cgPrices.tokenPriceUsd;
 
   let priceGapPct: number | null = null;
-  if (jupExecPriceUsd !== null && cgMarketPriceUsd !== null && cgMarketPriceUsd > 0) {
-    priceGapPct = ((jupExecPriceUsd - cgMarketPriceUsd) / cgMarketPriceUsd) * 100;
+  if (
+    jupExecPriceUsd !== null &&
+    cgMarketPriceUsd !== null &&
+    cgMarketPriceUsd > 0
+  ) {
+    priceGapPct =
+      ((jupExecPriceUsd - cgMarketPriceUsd) / cgMarketPriceUsd) * 100;
   }
 
-  // Normalize Jupiter priceImpactPct (v1 returns decimal string or percentage)
   let priceImpactPct: number | null = null;
   const rawImpact = q.priceImpact ?? q.priceImpactPct;
   if (rawImpact !== undefined && rawImpact !== "") {
@@ -212,6 +233,21 @@ export async function GET(req: NextRequest) {
     if (Number.isFinite(n)) {
       priceImpactPct = Math.abs(n);
     }
+  }
+
+  // Approximate safe entry USD before 1% or 3% impact/gap based on sampled quote
+  const effectivePenalty = Math.max(
+    priceGapPct !== null && priceGapPct > 0 ? priceGapPct : 0,
+    priceImpactPct ?? 0
+  );
+  let safeSize1PctUsd: number | null = null;
+  let safeSize3PctUsd: number | null = null;
+  if (inUsdValue !== null && inUsdValue > 0 && effectivePenalty > 0.05) {
+    safeSize1PctUsd = Math.max(25, (inUsdValue * 1.0) / effectivePenalty);
+    safeSize3PctUsd = Math.max(50, (inUsdValue * 3.0) / effectivePenalty);
+  } else if (inUsdValue !== null && inUsdValue > 0) {
+    safeSize1PctUsd = inUsdValue;
+    safeSize3PctUsd = inUsdValue * 3;
   }
 
   const routeLabels = Array.from(
@@ -222,11 +258,7 @@ export async function GET(req: NextRequest) {
     )
   ).slice(0, 4);
 
-  const worstPenalty = Math.max(
-    priceGapPct !== null && priceGapPct > 0 ? priceGapPct : 0,
-    priceImpactPct ?? 0
-  );
-
+  const worstPenalty = effectivePenalty;
   let status: QuotePayload["status"] = "CLEAN";
   let headline = "Live Jupiter route tracks CoinGecko market price closely.";
   if (worstPenalty >= 5) {
@@ -249,6 +281,8 @@ export async function GET(req: NextRequest) {
     solPriceUsd: cgPrices.solPriceUsd,
     priceGapPct,
     priceImpactPct,
+    safeSize1PctUsd,
+    safeSize3PctUsd,
     router: q.router || "Metis",
     routeLabels,
     feeBps: typeof q.feeBps === "number" ? q.feeBps : null,
