@@ -22,6 +22,8 @@ import ScanLoader from "@/components/scanner/ScanLoader";
 import Sparkline from "@/components/scanner/Sparkline";
 import TelemetryCard from "@/components/scanner/TelemetryCard";
 import AuditTabs from "@/components/scanner/AuditTabs";
+import LiveTradeTape from "@/components/scanner/LiveTradeTape";
+import TickerSearchDropdown from "@/components/scanner/TickerSearchDropdown";
 import type { MintCheckReport, TrendingTokenItem } from "@/lib/types";
 
 const QUICK = [
@@ -183,7 +185,7 @@ export default function VetoScanner({ initialMint }: { initialMint?: string }) {
             type="text"
             value={input}
             onChange={(e) => setInput(e.target.value)}
-            placeholder="Paste Solana token mint..."
+            placeholder="Search ticker (BONK, WIF) or paste mint..."
             className="w-full bg-transparent text-sm font-medium text-[#141416] placeholder-black/40 outline-none"
           />
           <button
@@ -443,6 +445,9 @@ export default function VetoScanner({ initialMint }: { initialMint?: string }) {
 
             {/* Segmented Audit / Holders / Receipts */}
             <AuditTabs report={report} />
+
+            {/* Live DEX Trade Tape & Whale Alerts */}
+            <LiveTradeTape mint={report.mint} symbol={report.token.symbol} />
           </motion.main>
         )}
 
