@@ -19,7 +19,14 @@ export const metadata: Metadata = {
   title: "Veto — Pre-Swap Solana Token Safety & Blinks",
   description:
     "Check mint authorities, DEX liquidity, and whale concentration on any Solana token in seconds. Powered by CoinGecko Onchain API and Solana RPC.",
-  icons: { icon: "/icon.svg" },
+  icons: {
+    icon: [
+      { url: "/api/icon/192", sizes: "192x192", type: "image/png" },
+      { url: "/api/icon/512", sizes: "512x512", type: "image/png" },
+      { url: "/icon.svg", type: "image/svg+xml" },
+    ],
+    apple: [{ url: "/api/icon/180", sizes: "180x180", type: "image/png" }],
+  },
   openGraph: {
     title: "Veto — Know every Solana token before you swap",
     description: "3-second Solana mint authority audits, DEX liquidity depth, non-LP whale splits, and shareable Solana Blinks.",
