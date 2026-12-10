@@ -74,9 +74,10 @@ export default function SwapGuardCard({
   const [error, setError] = useState<string | null>(null);
 
   const fetchQuote = useCallback(
-    async (amt: number) => {
+    async (amt: number, targetUsdOverride?: number | null) => {
       if (mint === WSOL) return;
       const clamped = Math.max(0.01, Math.min(500, amt));
+      setSolAmount(clamped);
       setLoading(true);
       setError(null);
       try {
@@ -90,7 +91,32 @@ export default function SwapGuardCard({
           setData(null);
           setError(json.error || "Could not pull live Jupiter quote.");
         } else {
-          setData(json as QuoteData);
+          const parsed = json as QuoteData;
+          // If user picked a USD amount, refine SOL once we have live solPriceUsd
+          if (
+            typeof targetUsdOverride === "number" &&
+            targetUsdOverride > 0 &&
+            parsed.solPriceUsd &&
+            parsed.solPriceUsd > 0
+          ) {
+            const exactSol = Number(
+              Math.max(0.01, Math.min(500, targetUsdOverride / parsed.solPriceUsd)).toFixed(4)
+            );
+            if (Math.abs(exactSol - clamped) / clamped > 0.03) {
+              const res2 = await fetch(
+                `/api/quote?mint=${encodeURIComponent(mint)}&sol=${encodeURIComponent(
+                  String(exactSol)
+                )}`
+              );
+              if (res2.ok) {
+                const refined = (await res2.json()) as QuoteData;
+                setSolAmount(exactSol);
+                setData(refined);
+                return;
+              }
+            }
+          }
+          setData(parsed);
         }
       } catch {
         setData(null);
@@ -107,19 +133,19 @@ export default function SwapGuardCard({
     setSolAmount(1);
     setUsdTarget(null);
     setCustomInput("1");
-    fetchQuote(1);
+    fetchQuote(1, null);
   }, [mint, fetchQuote]);
 
   if (mint === WSOL) return null;
 
-  const fallbackSolPrice = data?.solPriceUsd && data.solPriceUsd > 0 ? data.solPriceUsd : 150;
+  const fallbackSolPrice =
+    data?.solPriceUsd && data.solPriceUsd > 0 ? data.solPriceUsd : 150;
 
   const selectSolPreset = (amt: number) => {
     setUnitMode("SOL");
     setUsdTarget(null);
-    setSolAmount(amt);
     setCustomInput(String(amt));
-    fetchQuote(amt);
+    fetchQuote(amt, null);
   };
 
   const selectUsdPreset = (usd: number) => {
@@ -127,8 +153,7 @@ export default function SwapGuardCard({
     setUsdTarget(usd);
     setCustomInput(String(usd));
     const estSol = Number((usd / fallbackSolPrice).toFixed(4));
-    setSolAmount(estSol);
-    fetchQuote(estSol);
+    fetchQuote(estSol, usd);
   };
 
   const applyCustom = (e: React.FormEvent) => {
@@ -138,12 +163,10 @@ export default function SwapGuardCard({
     if (unitMode === "USD") {
       setUsdTarget(n);
       const estSol = Number((n / fallbackSolPrice).toFixed(4));
-      setSolAmount(estSol);
-      fetchQuote(estSol);
+      fetchQuote(estSol, n);
     } else {
       setUsdTarget(null);
-      setSolAmount(n);
-      fetchQuote(n);
+      fetchQuote(n, null);
     }
   };
 
@@ -168,18 +191,18 @@ export default function SwapGuardCard({
 
   return (
     <section className="rounded-[32px] border border-black/5 bg-white p-5 shadow-[0_14px_45px_-18px_rgba(20,20,22,0.1)] sm:p-6">
-      <div className="mb-3 flex items-start justify-between gap-2">
-        <div>
+      <div className="mb-3 flex items-center justify-between gap-2">
+        <div className="min-w-0">
           <div className="inline-flex items-center gap-1.5 text-[11px] font-extrabold tracking-wide text-[#6B5CE7] uppercase">
-            <ArrowRightLeft className="h-3.5 w-3.5" />
-            Pre-Swap Quote &amp; Safe Size Guard
+            <ArrowRightLeft className="h-3.5 w-3.5 shrink-0" />
+            <span className="truncate">Quote &amp; Safe Size Guard</span>
           </div>
-          <p className="mt-0.5 text-[11px] text-black/50">
-            Live Jupiter route vs. CoinGecko price + safe entry sizing
+          <p className="mt-0.5 truncate text-[11px] text-black/50">
+            Jupiter route vs. CoinGecko price
           </p>
         </div>
 
-        <div className="flex items-center gap-1">
+        <div className="flex shrink-0 items-center gap-1">
           <div className="flex rounded-full bg-[#F5F2FF] p-0.5 text-[10px] font-extrabold">
             {(["SOL", "USD"] as const).map((m) => (
               <button
@@ -206,7 +229,7 @@ export default function SwapGuardCard({
           <button
             type="button"
             disabled={loading}
-            onClick={() => fetchQuote(solAmount)}
+            onClick={() => fetchQuote(solAmount, usdTarget)}
             title="Refresh live quote"
             className="inline-flex items-center rounded-full bg-[#F5F2FF] p-1.5 text-[#141416] transition hover:bg-[#EAE4FF] disabled:opacity-50"
           >

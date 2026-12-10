@@ -246,6 +246,8 @@ export default function VetoScanner({ initialMint }: { initialMint?: string }) {
                   name: report.token.name,
                   score: report.score,
                   verdict: report.verdict,
+                  liquidityUsd: report.token.totalReserveUsd,
+                  topWhalePct: report.holders.topHolderNonLpPct,
                   savedAt: Date.now(),
                 }
               : null

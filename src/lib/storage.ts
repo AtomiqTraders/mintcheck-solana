@@ -4,6 +4,11 @@ export type SavedTokenEntry = {
   name: string;
   score: number;
   verdict: "SAFE" | "CAUTION" | "HIGH_RISK";
+  liquidityUsd?: number | null;
+  topWhalePct?: number | null;
+  baselineScore?: number;
+  baselineLiquidityUsd?: number | null;
+  baselineTopWhalePct?: number | null;
   savedAt: number;
 };
 
@@ -37,12 +42,42 @@ export function getRecentScans(): SavedTokenEntry[] {
   return safeRead(RECENT_KEY);
 }
 
+function mergeWithBaseline(
+  incoming: SavedTokenEntry,
+  existing?: SavedTokenEntry
+): SavedTokenEntry {
+  const baseScore = existing?.baselineScore ?? existing?.score ?? incoming.score;
+  const baseLiq =
+    existing?.baselineLiquidityUsd !== undefined
+      ? existing.baselineLiquidityUsd
+      : existing?.liquidityUsd !== undefined
+        ? existing.liquidityUsd
+        : (incoming.liquidityUsd ?? null);
+  const baseWhale =
+    existing?.baselineTopWhalePct !== undefined
+      ? existing.baselineTopWhalePct
+      : existing?.topWhalePct !== undefined
+        ? existing.topWhalePct
+        : (incoming.topWhalePct ?? null);
+
+  return {
+    ...incoming,
+    baselineScore: baseScore,
+    baselineLiquidityUsd: baseLiq,
+    baselineTopWhalePct: baseWhale,
+  };
+}
+
 export function toggleWatchlistItem(entry: SavedTokenEntry): SavedTokenEntry[] {
   const list = safeRead(WATCHLIST_KEY);
-  const exists = list.some((i) => i.mint === entry.mint);
-  const next = exists
-    ? list.filter((i) => i.mint !== entry.mint)
-    : [entry, ...list.filter((i) => i.mint !== entry.mint)].slice(0, 12);
+  const existing = list.find((i) => i.mint === entry.mint);
+  if (existing) {
+    const next = list.filter((i) => i.mint !== entry.mint);
+    safeWrite(WATCHLIST_KEY, next);
+    return next;
+  }
+  const merged = mergeWithBaseline(entry);
+  const next = [merged, ...list].slice(0, 12);
   safeWrite(WATCHLIST_KEY, next);
   return next;
 }
@@ -55,7 +90,9 @@ export function removeWatchlistItem(mint: string): SavedTokenEntry[] {
 
 export function recordRecentScan(entry: SavedTokenEntry): SavedTokenEntry[] {
   const list = safeRead(RECENT_KEY);
-  const next = [entry, ...list.filter((i) => i.mint !== entry.mint)].slice(0, 8);
+  const existing = list.find((i) => i.mint === entry.mint);
+  const merged = mergeWithBaseline(entry, existing);
+  const next = [merged, ...list.filter((i) => i.mint !== entry.mint)].slice(0, 8);
   safeWrite(RECENT_KEY, next);
   return next;
 }
