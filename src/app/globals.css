@@ -15,56 +15,61 @@ body {
   transition: background-color 180ms ease, color 180ms ease;
 }
 
-/* === Veto Calm Slate Dark Theme === */
+/* === Veto Calm Dark Theme (Fixed Depth & Low Glare) === */
 html.dark {
   color-scheme: dark;
 }
 
-/* Tier 0: Soft Matte Graphite Canvas */
+/* Tier 0: Deep Canvas */
 html.dark body {
-  background-color: #111217;
-  color: #e6e8ee;
+  background-color: #0e0f14;
+  color: #e4e6ec;
 }
 
-/* Tier 1: Elevated Slate Cards */
+/* Recessed Tracks (Tab bars, section troughs — darker than cards) */
+html.dark .bg-\[\#F5F2FF\],
+html.dark .bg-\[\#F5F2FF\]\/80,
+html.dark .bg-\[\#F5F2FF\]\/90 {
+  background-color: #0a0b0f !important;
+  border-color: transparent !important;
+}
+
+/* Tier 1: Elevated Cards & Active Tab Pills */
 html.dark .bg-white,
 html.dark .bg-white\/95,
 html.dark .bg-white\/90,
 html.dark .bg-white\/85,
 html.dark .bg-white\/80,
 html.dark .bg-white\/70 {
-  background-color: #191b22 !important;
-  border-color: rgba(255, 255, 255, 0.08) !important;
-  box-shadow: 0 8px 24px -12px rgba(0, 0, 0, 0.5) !important;
+  background-color: #161821 !important;
+  border-color: rgba(255, 255, 255, 0.06) !important;
+  box-shadow: 0 8px 24px -14px rgba(0, 0, 0, 0.55) !important;
 }
 
-/* Tier 2: Inner Surfaces, Recessed Rows & Inputs */
-html.dark .bg-\[\#F8F7FC\],
-html.dark .bg-\[\#F5F2FF\],
-html.dark .bg-\[\#F5F2FF\]\/80,
-html.dark .bg-\[\#F5F2FF\]\/90 {
-  background-color: #22252f !important;
-  border-color: rgba(255, 255, 255, 0.07) !important;
+/* Tier 2: Inner Rows (Subtle lift, zero border noise) */
+html.dark .bg-\[\#F8F7FC\] {
+  background-color: #1d202b !important;
+  border-color: transparent !important;
 }
 
 /* Dark-Native Logo Badge */
 html.dark .bg-\[\#AB9FF2\] {
-  background-color: #232634 !important;
-  color: #c4bffa !important;
-  box-shadow: inset 0 0 0 1px rgba(196, 191, 250, 0.22);
+  background-color: #212433 !important;
+  color: #bcb7f5 !important;
+  box-shadow: inset 0 0 0 1px rgba(188, 183, 245, 0.16);
 }
 
 /* Inputs & Placeholders */
 html.dark input,
 html.dark textarea,
 html.dark select {
-  color: #e6e8ee !important;
-  caret-color: #a59ce8;
+  color: #e4e6ec !important;
+  caret-color: #9e96e3;
 }
 
 html.dark input::placeholder,
 html.dark textarea::placeholder {
-  color: #8b90a0 !important;
+  color: #7c8294 !important;
   opacity: 1 !important;
 }
 
@@ -74,14 +79,14 @@ html.dark .text-black,
 html.dark .text-black\/90,
 html.dark .text-black\/85,
 html.dark .text-black\/80 {
-  color: #e6e8ee !important;
+  color: #e4e6ec !important;
 }
 
 html.dark .text-black\/75,
 html.dark .text-black\/70,
 html.dark .text-black\/65,
 html.dark .text-black\/60 {
-  color: #b0b5c4 !important;
+  color: #adb3c4 !important;
 }
 
 html.dark .text-black\/55,
@@ -89,7 +94,7 @@ html.dark .text-black\/50,
 html.dark .text-black\/45,
 html.dark .text-black\/40,
 html.dark .text-black\/35 {
-  color: #8b90a0 !important;
+  color: #7c8294 !important;
 }
 
 /* Desaturated Periwinkle Accent */
@@ -98,38 +103,38 @@ html.dark .text-\[\#6B5CE7\] {
   color: #a59ce8 !important;
 }
 
-/* Borders, Dividers & Subtle Fills */
+/* Hairline Dividers & Subtle Fills */
 html.dark .border-black\/5,
 html.dark .border-black\/10,
 html.dark .border-black\/15,
 html.dark .border-black\/\[0\.06\] {
-  border-color: rgba(255, 255, 255, 0.09) !important;
+  border-color: rgba(255, 255, 255, 0.06) !important;
 }
 
 html.dark .divide-black\/5 > :not(:last-child) {
-  border-color: rgba(255, 255, 255, 0.07) !important;
+  border-color: rgba(255, 255, 255, 0.05) !important;
 }
 
 html.dark .bg-black\/5,
 html.dark .hover\:bg-black\/5:hover {
-  background-color: rgba(255, 255, 255, 0.07) !important;
+  background-color: rgba(255, 255, 255, 0.06) !important;
 }
 
-/* Calm High-Contrast Primary Buttons */
+/* Low-Glare Primary Buttons (No bright white glare) */
 html.dark .bg-\[\#141416\],
 html.dark .bg-\[\#6B5CE7\] {
-  background-color: #e6e8ee !important;
-  color: #111217 !important;
+  background-color: #4f46a5 !important;
+  color: #f0f1f6 !important;
 }
 
 html.dark .bg-\[\#141416\] *,
 html.dark .bg-\[\#6B5CE7\] * {
-  color: #111217 !important;
+  color: #f0f1f6 !important;
 }
 
 html.dark .hover\:bg-black:hover,
 html.dark .hover\:bg-\[\#5A4BD6\]:hover {
-  background-color: #d4d7e0 !important;
+  background-color: #5b52b8 !important;
 }
 
 /* Muted Status Badges */
