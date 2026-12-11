@@ -1,7 +1,6 @@
 "use client";
 
-import React, { useEffect, useState } from "react";
-import type { CreatorLaunchRecord } from "@/lib/creatorLaunches";
+import React, { useEffect, useRef, useState } from "react";
 import Link from "next/link";
 import { Buffer } from "buffer";
 import { PublicKey, Transaction } from "@solana/web3.js";
@@ -22,8 +21,13 @@ import {
   Globe,
   Image as ImageIcon,
   FileText,
+  Upload,
+  X,
+  ChevronDown,
+  ChevronUp,
 } from "lucide-react";
 import { VetoWordmark } from "@/components/VetoLogo";
+import type { CreatorLaunchRecord } from "@/lib/creatorLaunches";
 
 type InjectedSolanaProvider = {
   isPhantom?: boolean;
@@ -68,6 +72,55 @@ function shortAddr(addr: string) {
   return `${addr.slice(0, 5)}...${addr.slice(-5)}`;
 }
 
+function normalizeOptionalUrl(
+  raw: string,
+  kind: "web" | "x" | "tg" | "dc"
+): string {
+  const v = raw.trim();
+  if (!v) return "";
+  if (/^https?:\/\//i.test(v)) return v;
+  const clean = v.replace(/^@/, "");
+  if (kind === "x") return clean.includes(".") ? `https://${clean}` : `https://x.com/${clean}`;
+  if (kind === "tg") return clean.includes(".") ? `https://${clean}` : `https://t.me/${clean}`;
+  if (kind === "dc") return clean.includes(".") ? `https://${clean}` : `https://discord.gg/${clean}`;
+  return `https://${v}`;
+}
+
+async function cropSquareImage(file: File, size = 512): Promise<Blob> {
+  const url = URL.createObjectURL(file);
+  try {
+    const img = await new Promise<HTMLImageElement>((resolve, reject) => {
+      const el = new window.Image();
+      el.onload = () => resolve(el);
+      el.onerror = () => reject(new Error("Could not read image file."));
+      el.src = url;
+    });
+
+    const side = Math.min(img.width, img.height);
+    const sx = (img.width - side) / 2;
+    const sy = (img.height - side) / 2;
+
+    const canvas = document.createElement("canvas");
+    canvas.width = size;
+    canvas.height = size;
+    const ctx = canvas.getContext("2d");
+    if (!ctx) return file;
+    ctx.drawImage(img, sx, sy, side, side, 0, 0, size, size);
+
+    const blob = await new Promise<Blob | null>((resolve) =>
+      canvas.toBlob((b) => resolve(b), "image/webp", 0.88)
+    );
+    if (blob) return blob;
+
+    const jpgBlob = await new Promise<Blob | null>((resolve) =>
+      canvas.toBlob((b) => resolve(b), "image/jpeg", 0.9)
+    );
+    return jpgBlob || file;
+  } finally {
+    URL.revokeObjectURL(url);
+  }
+}
+
 type LaunchResult = {
   mintAddress: string;
   ataAddress: string;
@@ -107,13 +160,24 @@ export default function SafeLaunchStudio({
   const [name, setName] = useState("");
   const [symbol, setSymbol] = useState("");
   const [description, setDescription] = useState("");
+
+  // Gallery upload state
+  const fileInputRef = useRef<HTMLInputElement | null>(null);
   const [imageUrl, setImageUrl] = useState("");
+  const [localPreview, setLocalPreview] = useState<string | null>(null);
+  const [uploadingImage, setUploadingImage] = useState(false);
+  const [uploadError, setUploadError] = useState<string | null>(null);
+
   const [emoji, setEmoji] = useState("🛡️");
   const [bgHex, setBgHex] = useState("6B5CE7");
+
+  // Optional socials drawer (collapsed by default)
+  const [showSocials, setShowSocials] = useState(false);
   const [website, setWebsite] = useState("");
   const [twitter, setTwitter] = useState("");
   const [telegram, setTelegram] = useState("");
   const [discord, setDiscord] = useState("");
+
   const [supply, setSupply] = useState("1000000000");
   const [decimals, setDecimals] = useState(6);
 
@@ -146,11 +210,53 @@ export default function SafeLaunchStudio({
     }
   }, []);
 
+  const handleGallerySelect = async (e: React.ChangeEvent<HTMLInputElement>) => {
+    const file = e.target.files?.[0];
+    if (!file) return;
+
+    setUploadError(null);
+    setUploadingImage(true);
+
+    // Show immediate local preview
+    const previewUrl = URL.createObjectURL(file);
+    setLocalPreview(previewUrl);
+
+    try {
+      const squareBlob = await cropSquareImage(file, 512);
+      const fd = new FormData();
+      fd.append("file", squareBlob, "token-logo.webp");
+
+      const res = await fetch("/api/launch/upload", {
+        method: "POST",
+        body: fd,
+      });
+      const json = (await res.json()) as { url?: string; error?: string };
+      if (!res.ok || !json.url) {
+        throw new Error(json.error || "Could not upload image.");
+      }
+      setImageUrl(json.url);
+    } catch (err) {
+      setImageUrl("");
+      setLocalPreview(null);
+      setUploadError(
+        err instanceof Error ? err.message : "Image upload failed."
+      );
+    } finally {
+      setUploadingImage(false);
+      if (fileInputRef.current) fileInputRef.current.value = "";
+    }
+  };
+
+  const clearUploadedImage = () => {
+    setImageUrl("");
+    setLocalPreview(null);
+    setUploadError(null);
+  };
+
   const connectWallet = async () => {
     setError(null);
     const found = detectProvider();
 
-    // 1. Desktop or In-App Wallet Browser
     if (found) {
       setConnecting(true);
       try {
@@ -169,7 +275,6 @@ export default function SafeLaunchStudio({
       return;
     }
 
-    // 2. Android Chrome: Native Solana Mobile Wallet Adapter right inside Veto
     if (isAndroidBrowser()) {
       setConnecting(true);
       try {
@@ -228,6 +333,11 @@ export default function SafeLaunchStudio({
     setError(null);
     setResult(null);
 
+    if (uploadingImage) {
+      setError("Wait a second for your logo upload to finish.");
+      return;
+    }
+
     if (!walletAddr || !walletMode) {
       setError("Connect your Solana wallet first to sign the Safe Launch.");
       return;
@@ -247,10 +357,10 @@ export default function SafeLaunchStudio({
           imageUrl: imageUrl.trim(),
           emoji,
           bg: bgHex,
-          website: website.trim(),
-          twitter: twitter.trim(),
-          telegram: telegram.trim(),
-          discord: discord.trim(),
+          website: normalizeOptionalUrl(website, "web"),
+          twitter: normalizeOptionalUrl(twitter, "x"),
+          telegram: normalizeOptionalUrl(telegram, "tg"),
+          discord: normalizeOptionalUrl(discord, "dc"),
           supply: supply.replace(/[,_\s]/g, ""),
           decimals,
           network,
@@ -303,7 +413,6 @@ export default function SafeLaunchStudio({
         const found = detectProvider();
         if (!found) throw new Error("Solana wallet provider unavailable.");
 
-        // Always pass a real Buffer so @solana/web3.js never throws "Expected Buffer"
         const txBuf = Buffer.from(prepJson.txBase64, "base64");
         const tx = Transaction.from(txBuf);
 
@@ -383,9 +492,10 @@ export default function SafeLaunchStudio({
   };
 
   const clusterQuery = result?.network === "devnet" ? "?cluster=devnet" : "";
-  const hasValidImgUrl =
-    imageUrl.trim().startsWith("https://") ||
-    imageUrl.trim().startsWith("http://");
+  const previewSrc = localPreview || imageUrl || null;
+  const filledSocialsCount = [website, twitter, telegram, discord].filter((v) =>
+    v.trim()
+  ).length;
 
   return (
     <div className="min-h-screen px-4 pt-5 pb-20 sm:px-6">
@@ -437,9 +547,8 @@ export default function SafeLaunchStudio({
             Veto Safe Launch
           </h1>
           <p className="mt-1 text-sm text-black/60">
-            Launch a token with on-chain logo, socials, immutable metadata,
-            revoked Mint Authority, and disabled Freeze Authority in one atomic
-            transaction.
+            Launch a token with a gallery logo, immutable metadata, revoked Mint
+            Authority, and disabled Freeze Authority in one atomic transaction.
           </p>
         </div>
 
@@ -610,20 +719,23 @@ export default function SafeLaunchStudio({
           onSubmit={handleLaunch}
           className="rounded-[32px] border border-black/5 bg-white p-5 shadow-[0_14px_45px_-18px_rgba(20,20,22,0.1)] sm:p-6"
         >
-          {/* Live Token Identity + Logo Preview */}
+          {/* Live Token Identity + Gallery Upload Preview */}
           <div className="mb-5 flex items-center gap-4 rounded-2xl bg-[#F8F7FC] p-3.5">
-            <div
-              className="flex h-16 w-16 shrink-0 items-center justify-center overflow-hidden rounded-2xl border border-black/10 text-2xl font-extrabold text-white shadow-sm"
+            <button
+              type="button"
+              onClick={() => fileInputRef.current?.click()}
+              title="Tap to pick token image from gallery"
+              className="group relative flex h-16 w-16 shrink-0 items-center justify-center overflow-hidden rounded-2xl border border-black/10 text-2xl font-extrabold text-white shadow-sm"
               style={{
-                background: hasValidImgUrl
+                background: previewSrc
                   ? "#141416"
                   : `radial-gradient(circle at 25% 20%, #${bgHex} 0%, #141416 100%)`,
               }}
             >
-              {hasValidImgUrl ? (
+              {previewSrc ? (
                 // eslint-disable-next-line @next/next/no-img-element
                 <img
-                  src={imageUrl.trim()}
+                  src={previewSrc}
                   alt="Token logo preview"
                   className="h-full w-full object-cover"
                 />
@@ -634,7 +746,11 @@ export default function SafeLaunchStudio({
                   {(symbol || "VETO").slice(0, 4)}
                 </span>
               )}
-            </div>
+              <span className="absolute inset-0 flex items-center justify-center bg-black/45 opacity-0 transition group-hover:opacity-100">
+                <Upload className="h-4 w-4 text-white" />
+              </span>
+            </button>
+
             <div className="min-w-0 flex-1">
               <p className="truncate text-base font-extrabold text-[#141416]">
                 {name.trim() || "Your Token Name"}{" "}
@@ -682,21 +798,61 @@ export default function SafeLaunchStudio({
             </div>
           </div>
 
-          {/* Logo URL + Built-in Emblem Builder */}
+          {/* Gallery Image Uploader + Emblem Fallback */}
           <div className="mt-4">
             <label className="mb-1.5 inline-flex items-center gap-1.5 text-[11px] font-extrabold tracking-wide text-black/50 uppercase">
               <ImageIcon className="h-3.5 w-3.5" />
-              Token Logo URL (Optional — or pick an emblem below)
+              Token Logo (Upload from Gallery or pick an emblem)
             </label>
+
             <input
-              type="url"
-              placeholder="https://... (PNG, JPG, WebP, or IPFS gateway link)"
-              value={imageUrl}
-              onChange={(e) => setImageUrl(e.target.value)}
-              className="w-full rounded-2xl border border-black/10 bg-[#F8F7FC] px-3.5 py-2.5 text-xs font-semibold text-[#141416] outline-none focus:border-[#AB9FF2]"
+              ref={fileInputRef}
+              type="file"
+              accept="image/*"
+              onChange={handleGallerySelect}
+              className="hidden"
             />
 
-            {!hasValidImgUrl && (
+            <div className="flex flex-wrap items-center gap-2">
+              <button
+                type="button"
+                disabled={uploadingImage}
+                onClick={() => fileInputRef.current?.click()}
+                className="inline-flex items-center gap-2 rounded-2xl border border-dashed border-[#6B5CE7]/40 bg-[#F5F2FF]/70 px-4 py-2.5 text-xs font-extrabold text-[#4C3DC9] transition hover:bg-[#EAE4FF] disabled:opacity-60"
+              >
+                <Upload className="h-3.5 w-3.5" />
+                {uploadingImage
+                  ? "Uploading logo..."
+                  : previewSrc
+                    ? "Change Image"
+                    : "Choose from Gallery"}
+              </button>
+
+              {previewSrc && !uploadingImage && (
+                <>
+                  <span className="inline-flex items-center gap-1 rounded-full bg-emerald-500/12 px-2.5 py-1 text-[11px] font-bold text-emerald-700">
+                    <Check className="h-3 w-3" />
+                    Image ready
+                  </span>
+                  <button
+                    type="button"
+                    onClick={clearUploadedImage}
+                    className="inline-flex items-center gap-1 rounded-full bg-black/5 px-2.5 py-1 text-[11px] font-bold text-black/60 hover:bg-black/10"
+                  >
+                    <X className="h-3 w-3" />
+                    Remove
+                  </button>
+                </>
+              )}
+            </div>
+
+            {uploadError && (
+              <p className="mt-1.5 text-[11px] font-semibold text-rose-600">
+                {uploadError}
+              </p>
+            )}
+
+            {!previewSrc && (
               <div className="mt-2.5 flex flex-wrap items-center justify-between gap-2 rounded-2xl bg-[#F8F7FC] p-2.5">
                 <div className="flex flex-wrap items-center gap-1">
                   {EMBLEM_EMOJIS.map((em) => (
@@ -734,11 +890,11 @@ export default function SafeLaunchStudio({
             )}
           </div>
 
-          {/* Description */}
+          {/* Description (Optional) */}
           <div className="mt-4">
             <label className="mb-1.5 inline-flex items-center gap-1.5 text-[11px] font-extrabold tracking-wide text-black/50 uppercase">
               <FileText className="h-3.5 w-3.5" />
-              Description
+              Description (Optional)
             </label>
             <textarea
               rows={2}
@@ -798,42 +954,61 @@ export default function SafeLaunchStudio({
             </div>
           </div>
 
-          {/* Website & Social Links */}
-          <div className="mt-4">
-            <label className="mb-2 inline-flex items-center gap-1.5 text-[11px] font-extrabold tracking-wide text-black/50 uppercase">
-              <Globe className="h-3.5 w-3.5" />
-              Website &amp; Socials (Optional — Embedded in On-Chain Metadata)
-            </label>
-            <div className="grid grid-cols-1 gap-2.5 sm:grid-cols-2">
-              <input
-                type="url"
-                placeholder="Website (https://...)"
-                value={website}
-                onChange={(e) => setWebsite(e.target.value)}
-                className="w-full rounded-2xl border border-black/10 bg-[#F8F7FC] px-3.5 py-2 text-xs font-semibold text-[#141416] outline-none focus:border-[#AB9FF2]"
-              />
-              <input
-                type="url"
-                placeholder="X / Twitter (https://x.com/...)"
-                value={twitter}
-                onChange={(e) => setTwitter(e.target.value)}
-                className="w-full rounded-2xl border border-black/10 bg-[#F8F7FC] px-3.5 py-2 text-xs font-semibold text-[#141416] outline-none focus:border-[#AB9FF2]"
-              />
-              <input
-                type="url"
-                placeholder="Telegram (https://t.me/...)"
-                value={telegram}
-                onChange={(e) => setTelegram(e.target.value)}
-                className="w-full rounded-2xl border border-black/10 bg-[#F8F7FC] px-3.5 py-2 text-xs font-semibold text-[#141416] outline-none focus:border-[#AB9FF2]"
-              />
-              <input
-                type="url"
-                placeholder="Discord (https://discord.gg/...)"
-                value={discord}
-                onChange={(e) => setDiscord(e.target.value)}
-                className="w-full rounded-2xl border border-black/10 bg-[#F8F7FC] px-3.5 py-2 text-xs font-semibold text-[#141416] outline-none focus:border-[#AB9FF2]"
-              />
-            </div>
+          {/* Collapsible Optional Website & Socials */}
+          <div className="mt-4 rounded-2xl border border-black/8 bg-[#F8F7FC]/70 p-3">
+            <button
+              type="button"
+              onClick={() => setShowSocials((v) => !v)}
+              className="flex w-full items-center justify-between text-left"
+            >
+              <span className="inline-flex items-center gap-1.5 text-[11px] font-extrabold tracking-wide text-black/60 uppercase">
+                <Globe className="h-3.5 w-3.5 text-[#6B5CE7]" />
+                Website &amp; Socials (Optional)
+                {filledSocialsCount > 0 && (
+                  <span className="rounded-full bg-[#6B5CE7]/15 px-2 py-0.5 text-[10px] text-[#4C3DC9]">
+                    {filledSocialsCount} added
+                  </span>
+                )}
+              </span>
+              {showSocials ? (
+                <ChevronUp className="h-4 w-4 text-black/45" />
+              ) : (
+                <ChevronDown className="h-4 w-4 text-black/45" />
+              )}
+            </button>
+
+            {showSocials && (
+              <div className="mt-3 grid grid-cols-1 gap-2.5 sm:grid-cols-2">
+                <input
+                  type="text"
+                  placeholder="Website (e.g. mycoin.xyz)"
+                  value={website}
+                  onChange={(e) => setWebsite(e.target.value)}
+                  className="w-full rounded-2xl border border-black/10 bg-white px-3.5 py-2 text-xs font-semibold text-[#141416] outline-none focus:border-[#AB9FF2]"
+                />
+                <input
+                  type="text"
+                  placeholder="X / Twitter (@handle or URL)"
+                  value={twitter}
+                  onChange={(e) => setTwitter(e.target.value)}
+                  className="w-full rounded-2xl border border-black/10 bg-white px-3.5 py-2 text-xs font-semibold text-[#141416] outline-none focus:border-[#AB9FF2]"
+                />
+                <input
+                  type="text"
+                  placeholder="Telegram (@group or t.me/...)"
+                  value={telegram}
+                  onChange={(e) => setTelegram(e.target.value)}
+                  className="w-full rounded-2xl border border-black/10 bg-white px-3.5 py-2 text-xs font-semibold text-[#141416] outline-none focus:border-[#AB9FF2]"
+                />
+                <input
+                  type="text"
+                  placeholder="Discord (invite code or URL)"
+                  value={discord}
+                  onChange={(e) => setDiscord(e.target.value)}
+                  className="w-full rounded-2xl border border-black/10 bg-white px-3.5 py-2 text-xs font-semibold text-[#141416] outline-none focus:border-[#AB9FF2]"
+                />
+              </div>
+            )}
           </div>
 
           {/* Enforced On-Chain Safety Guarantees */}
@@ -870,7 +1045,7 @@ export default function SafeLaunchStudio({
 
           <button
             type="submit"
-            disabled={launching}
+            disabled={launching || uploadingImage}
             className="mt-5 flex w-full items-center justify-center gap-2 rounded-full bg-[#141416] px-5 py-3.5 text-sm font-extrabold text-white shadow-[0_12px_30px_-10px_rgba(20,20,22,0.4)] transition hover:bg-black disabled:opacity-60"
           >
             <Rocket className="h-4 w-4 text-[#ABA0F2]" />
