@@ -64,10 +64,9 @@ export default function RootLayout({
         <script dangerouslySetInnerHTML={{ __html: `(function(){try{var t=localStorage.getItem("veto-theme");if(t==="dark"||(!t&&window.matchMedia("(prefers-color-scheme: dark)").matches)){document.documentElement.classList.add("dark");}}catch(e){}})();` }} />
       </head>
       <body className="min-h-screen bg-[#F5F2FF] font-sans text-[#141416] antialiased selection:bg-[#AB9FF2]/40">
-        <VetoWalletProvider>
+        <VetoWalletProvider walletButton={<VetoWalletButton />}>
           <PwaRegister />
           {children}
-          <VetoWalletButton />
           <ThemeToggle />
         </VetoWalletProvider>
       </body>
