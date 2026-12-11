@@ -14,9 +14,16 @@ const TOKEN_PROGRAM_ID = new PublicKey(
 const ASSOCIATED_TOKEN_PROGRAM_ID = new PublicKey(
   "ATokenGPvbdGVxr1b2hvZbsiqW5xWH25efTNsLJA8knL"
 );
+const METAPLEX_PROGRAM_ID = new PublicKey(
+  "metaqbxxUerdq28cj1RbAWkYQm3ybzjb6a8bt518x1s"
+);
+const SYSVAR_RENT_PUBKEY = new PublicKey(
+  "SysvarRent111111111111111111111111111111111"
+);
 const MEMO_PROGRAM_ID = new PublicKey(
   "MemoSq4gqABAXKb96qnH8TysNcWxMyWCqXgDLGmfcHr"
 );
+
 const MINT_SIZE = 82;
 const MAX_U64 = BigInt("18446744073709551615");
 
@@ -41,22 +48,126 @@ async function rpcCall(rpcUrl: string, method: string, params: unknown[]) {
   return json.result;
 }
 
+function encodeBorshString(str: string): Buffer {
+  const bytes = Buffer.from(str, "utf8");
+  const len = Buffer.alloc(4);
+  len.writeUInt32LE(bytes.length, 0);
+  return Buffer.concat([len, bytes]);
+}
+
+function buildCompactMetadataUri(
+  origin: string,
+  fields: {
+    name: string;
+    symbol: string;
+    description: string;
+    imageUrl: string;
+    emoji: string;
+    bg: string;
+    website: string;
+    twitter: string;
+    telegram: string;
+    discord: string;
+  }
+): string {
+  const base = `${origin}/api/launch/meta`;
+  const params = new URLSearchParams();
+  params.set("n", fields.name);
+  params.set("s", fields.symbol);
+
+  const tryAdd = (k: string, v: string) => {
+    if (!v) return;
+    params.set(k, v);
+    if (`${base}?${params.toString()}`.length > 198) {
+      params.delete(k);
+    }
+  };
+
+  if (fields.imageUrl) {
+    tryAdd("i", fields.imageUrl);
+  } else {
+    tryAdd("bg", fields.bg);
+    tryAdd("e", fields.emoji);
+  }
+  tryAdd("w", fields.website);
+  tryAdd("x", fields.twitter);
+  tryAdd("t", fields.telegram);
+  tryAdd("dc", fields.discord);
+
+  if (fields.description) {
+    let desc = fields.description;
+    while (desc.length > 0) {
+      params.set("d", desc);
+      if (`${base}?${params.toString()}`.length <= 198) break;
+      params.delete("d");
+      desc = desc.slice(0, Math.max(0, desc.length - 12)).trim();
+    }
+  }
+
+  return `${base}?${params.toString()}`.slice(0, 200);
+}
+
 function buildInitializeMint2Ix(
   mint: PublicKey,
   decimals: number,
   mintAuthority: PublicKey
 ): TransactionInstruction {
-  // Layout: [20 (u8), decimals (u8), mintAuthority (32B), freezeAuthorityOption (u8 = 0 None)]
-  const data = new Uint8Array(35);
+  const data = Buffer.alloc(35);
   data[0] = 20;
   data[1] = decimals & 0xff;
-  data.set(mintAuthority.toBytes(), 2);
-  data[34] = 0; // COption::None -> Freeze authority disabled at Block 0
+  Buffer.from(mintAuthority.toBytes()).copy(data, 2);
+  data[34] = 0; // Freeze authority = None from Block 0
 
   return new TransactionInstruction({
     programId: TOKEN_PROGRAM_ID,
     keys: [{ pubkey: mint, isSigner: false, isWritable: true }],
-    data: Buffer.from(data),
+    data,
+  });
+}
+
+function buildCreateMetadataV3Ix(params: {
+  metadataPda: PublicKey;
+  mint: PublicKey;
+  mintAuthority: PublicKey;
+  payer: PublicKey;
+  name: string;
+  symbol: string;
+  uri: string;
+}): TransactionInstruction {
+  const sellerFeeBps = Buffer.alloc(2);
+  sellerFeeBps.writeUInt16LE(0, 0);
+
+  const creatorsLen = Buffer.alloc(4);
+  creatorsLen.writeUInt32LE(1, 0);
+
+  const data = Buffer.concat([
+    Buffer.from([33]), // CreateMetadataAccountV3
+    encodeBorshString(params.name),
+    encodeBorshString(params.symbol),
+    encodeBorshString(params.uri),
+    sellerFeeBps,
+    Buffer.from([1]), // creators: Some
+    creatorsLen,
+    Buffer.from(params.payer.toBytes()),
+    Buffer.from([1, 100]), // verified = true, share = 100
+    Buffer.from([0]), // collection: None
+    Buffer.from([0]), // uses: None
+    Buffer.from([0]), // isMutable = false (IMMUTABLE ON-CHAIN)
+    Buffer.from([0]), // collectionDetails: None
+  ]);
+
+  return new TransactionInstruction({
+    programId: METAPLEX_PROGRAM_ID,
+    keys: [
+      { pubkey: params.metadataPda, isSigner: false, isWritable: true },
+      { pubkey: params.mint, isSigner: false, isWritable: false },
+      { pubkey: params.mintAuthority, isSigner: true, isWritable: false },
+      { pubkey: params.payer, isSigner: true, isWritable: true },
+      { pubkey: params.payer, isSigner: true, isWritable: false },
+      { pubkey: SystemProgram.programId, isSigner: false, isWritable: false },
+      { pubkey: SYSVAR_RENT_PUBKEY, isSigner: false, isWritable: false },
+    ],
+    data,
   });
 }
 
@@ -76,7 +187,7 @@ function buildCreateAtaIdempotentIx(
       { pubkey: SystemProgram.programId, isSigner: false, isWritable: false },
       { pubkey: TOKEN_PROGRAM_ID, isSigner: false, isWritable: false },
     ],
-    data: Buffer.from([1]), // CreateIdempotent
+    data: Buffer.from([1]),
   });
 }
 
@@ -86,10 +197,9 @@ function buildMintToIx(
   mintAuthority: PublicKey,
   rawAmount: bigint
 ): TransactionInstruction {
-  const data = new Uint8Array(9);
-  const view = new DataView(data.buffer);
-  data[0] = 7; // MintTo
-  view.setBigUint64(1, rawAmount, true);
+  const data = Buffer.alloc(9);
+  data[0] = 7;
+  data.writeBigUInt64LE(rawAmount, 1);
 
   return new TransactionInstruction({
     programId: TOKEN_PROGRAM_ID,
@@ -98,7 +208,7 @@ function buildMintToIx(
       { pubkey: destinationAta, isSigner: false, isWritable: true },
       { pubkey: mintAuthority, isSigner: true, isWritable: false },
     ],
-    data: Buffer.from(data),
+    data,
   });
 }
 
@@ -106,7 +216,6 @@ function buildRevokeMintAuthorityIx(
   mint: PublicKey,
   currentAuthority: PublicKey
 ): TransactionInstruction {
-  // Layout: [6 (SetAuthority), 0 (AuthorityType::MintTokens), 0 (COption::None)]
   return new TransactionInstruction({
     programId: TOKEN_PROGRAM_ID,
     keys: [
@@ -131,6 +240,14 @@ export async function POST(req: NextRequest) {
       payer?: string;
       name?: string;
       symbol?: string;
+      description?: string;
+      imageUrl?: string;
+      emoji?: string;
+      bg?: string;
+      website?: string;
+      twitter?: string;
+      telegram?: string;
+      discord?: string;
       supply?: string | number;
       decimals?: number;
       network?: string;
@@ -185,14 +302,41 @@ export async function POST(req: NextRequest) {
       );
     }
 
+    const origin = req.nextUrl.origin || "https://mintcheck-solana.vercel.app";
+    const metadataUri = buildCompactMetadataUri(origin, {
+      name,
+      symbol,
+      description: (body.description || "").trim().slice(0, 140),
+      imageUrl: (body.imageUrl || "").trim().slice(0, 140),
+      emoji: (body.emoji || "").trim().slice(0, 4),
+      bg: (body.bg || "6B5CE7").replace(/[^0-9a-fA-F]/g, "").slice(0, 6) || "6B5CE7",
+      website: (body.website || "").trim().slice(0, 80),
+      twitter: (body.twitter || "").trim().slice(0, 80),
+      telegram: (body.telegram || "").trim().slice(0, 80),
+      discord: (body.discord || "").trim().slice(0, 80),
+    });
+
     const rpcUrl = getRpcUrl(network);
     const payer = new PublicKey(payerStr);
     const mintKeypair = await Keypair.generate();
     const mint = mintKeypair.publicKey;
 
     const [ata] = await PublicKey.findProgramAddress(
-      [payer.toBytes(), TOKEN_PROGRAM_ID.toBytes(), mint.toBytes()],
+      [
+        Buffer.from(payer.toBytes()),
+        Buffer.from(TOKEN_PROGRAM_ID.toBytes()),
+        Buffer.from(mint.toBytes()),
+      ],
       ASSOCIATED_TOKEN_PROGRAM_ID
+    );
+
+    const [metadataPda] = await PublicKey.findProgramAddress(
+      [
+        Buffer.from("metadata"),
+        Buffer.from(METAPLEX_PROGRAM_ID.toBytes()),
+        Buffer.from(mint.toBytes()),
+      ],
+      METAPLEX_PROGRAM_ID
     );
 
     const [rentRaw, bhRaw] = await Promise.all([
@@ -211,7 +355,7 @@ export async function POST(req: NextRequest) {
       throw new Error("Could not fetch recent Solana blockhash.");
     }
 
-    const memo = `VETO_SAFE_LAUNCH|${symbol}|${name}|SUPPLY:${supplyStr}|MINT_REVOKED|FREEZE_NONE`;
+    const memo = `VETO_SAFE_LAUNCH|${symbol}|${name}|SUPPLY:${supplyStr}|MINT_REVOKED|FREEZE_NONE|IMMUTABLE`;
 
     const tx = new Transaction({
       feePayer: payer,
@@ -226,6 +370,15 @@ export async function POST(req: NextRequest) {
         programId: TOKEN_PROGRAM_ID,
       }),
       buildInitializeMint2Ix(mint, decimals, payer),
+      buildCreateMetadataV3Ix({
+        metadataPda,
+        mint,
+        mintAuthority: payer,
+        payer,
+        name,
+        symbol,
+        uri: metadataUri,
+      }),
       buildCreateAtaIdempotentIx(payer, ata, payer, mint),
       buildMintToIx(mint, ata, payer, rawAmount),
       buildRevokeMintAuthorityIx(mint, payer),
@@ -242,11 +395,12 @@ export async function POST(req: NextRequest) {
     return NextResponse.json({
       mintAddress: mint.toBase58(),
       ataAddress: ata.toBase58(),
+      metadataPda: metadataPda.toBase58(),
+      metadataUri,
       txBase64: Buffer.from(serialized).toString("base64"),
       blockhash: bhVal.blockhash,
       lastValidBlockHeight: bhVal.lastValidBlockHeight ?? null,
       network,
-      estimatedSol: Number((Number(rentLamports) + 2_050_000) / 1_000_000_000),
       memo,
     });
   } catch (err) {

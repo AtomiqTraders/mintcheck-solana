@@ -412,7 +412,7 @@ export default function WalletXRay({
             >
               VS
             </Link>
-            <span className="rounded-full bg-white px-2 py-1 text-[#141416] shadow-xs sm:px-2.5">
+            <span className="rounded-full bg-white px-2 py-1 text-[#141416] shadow-xs sm:px-2.5 sm:px-2.5">
               Wallet
             </span>
             <Link

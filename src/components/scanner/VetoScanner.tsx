@@ -201,7 +201,7 @@ export default function VetoScanner({ initialMint }: { initialMint?: string }) {
             <VetoWordmark />
           </Link>
           <div className="flex items-center gap-0.5 rounded-full bg-[#F5F2FF] p-0.5 text-[10px] font-bold sm:p-1 sm:text-[11px]">
-            <span className="rounded-full bg-white px-2 py-1 text-[#141416] shadow-xs sm:px-2.5">
+            <span className="rounded-full bg-white px-2 py-1 text-[#141416] shadow-xs sm:px-2.5 sm:px-2.5">
               Token
             </span>
             <Link

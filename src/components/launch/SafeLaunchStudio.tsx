@@ -2,7 +2,9 @@
 
 import { useEffect, useState } from "react";
 import Link from "next/link";
-import { Transaction } from "@solana/web3.js";
+import { Buffer } from "buffer";
+import { PublicKey, Transaction } from "@solana/web3.js";
+import { transact } from "@solana-mobile/mobile-wallet-adapter-protocol";
 import {
   Rocket,
   ShieldCheck,
@@ -16,6 +18,9 @@ import {
   Sparkles,
   AlertTriangle,
   ArrowRight,
+  Globe,
+  Image as ImageIcon,
+  FileText,
 } from "lucide-react";
 import { VetoWordmark } from "@/components/VetoLogo";
 
@@ -53,17 +58,9 @@ function detectProvider(): {
   return null;
 }
 
-function base64ToUint8Array(b64: string): Uint8Array {
-  const bin = atob(b64);
-  const bytes = new Uint8Array(bin.length);
-  for (let i = 0; i < bin.length; i++) bytes[i] = bin.charCodeAt(i);
-  return bytes;
-}
-
-function uint8ArrayToBase64(bytes: Uint8Array): string {
-  let bin = "";
-  for (let i = 0; i < bytes.length; i++) bin += String.fromCharCode(bytes[i]);
-  return btoa(bin);
+function isAndroidBrowser(): boolean {
+  if (typeof navigator === "undefined") return false;
+  return /android/i.test(navigator.userAgent);
 }
 
 function shortAddr(addr: string) {
@@ -73,6 +70,7 @@ function shortAddr(addr: string) {
 type LaunchResult = {
   mintAddress: string;
   ataAddress: string;
+  metadataUri: string;
   signature: string;
   network: "mainnet-beta" | "devnet";
   name: string;
@@ -86,16 +84,38 @@ const SUPPLY_PRESETS = [
   { label: "1B (Standard)", value: "1000000000" },
 ];
 
+const EMBLEM_COLORS = [
+  { label: "Phantom Violet", hex: "6B5CE7" },
+  { label: "Emerald", hex: "10B981" },
+  { label: "Solar Gold", hex: "F59E0B" },
+  { label: "Crimson", hex: "F43F5E" },
+  { label: "Ocean", hex: "0EA5E9" },
+  { label: "Obsidian", hex: "27272A" },
+];
+
+const EMBLEM_EMOJIS = ["", "🚀", "🛡️", "🐱", "🐸", "⚡", "🔥", "💎", "🌙"];
+
 export default function SafeLaunchStudio() {
   const [network, setNetwork] = useState<"mainnet-beta" | "devnet">("mainnet-beta");
   const [name, setName] = useState("");
   const [symbol, setSymbol] = useState("");
+  const [description, setDescription] = useState("");
+  const [imageUrl, setImageUrl] = useState("");
+  const [emoji, setEmoji] = useState("🛡️");
+  const [bgHex, setBgHex] = useState("6B5CE7");
+  const [website, setWebsite] = useState("");
+  const [twitter, setTwitter] = useState("");
+  const [telegram, setTelegram] = useState("");
+  const [discord, setDiscord] = useState("");
   const [supply, setSupply] = useState("1000000000");
   const [decimals, setDecimals] = useState(6);
 
   const [walletAddr, setWalletAddr] = useState<string | null>(null);
+  const [walletMode, setWalletMode] = useState<"injected" | "mwa" | null>(null);
   const [walletLabel, setWalletLabel] = useState<string>("Wallet");
-  const [hasProvider, setHasProvider] = useState<boolean>(false);
+  const [mwaAuthToken, setMwaAuthToken] = useState<string | null>(null);
+  const [hasInjected, setHasInjected] = useState(false);
+  const [canUseMwa, setCanUseMwa] = useState(false);
   const [connecting, setConnecting] = useState(false);
 
   const [launching, setLaunching] = useState(false);
@@ -107,45 +127,93 @@ export default function SafeLaunchStudio() {
   useEffect(() => {
     const found = detectProvider();
     if (found) {
-      setHasProvider(true);
+      setHasInjected(true);
       setWalletLabel(found.label);
       const pk = found.provider.publicKey;
       if (pk) {
         setWalletAddr(pk.toBase58 ? pk.toBase58() : pk.toString());
+        setWalletMode("injected");
       }
+    } else if (isAndroidBrowser()) {
+      setCanUseMwa(true);
     }
   }, []);
 
   const connectWallet = async () => {
     setError(null);
     const found = detectProvider();
-    if (!found) {
-      setError(
-        "No Solana wallet extension detected in this browser. Open this page inside Phantom's in-app browser on mobile or install Phantom on desktop."
-      );
+
+    // 1. Desktop or In-App Wallet Browser
+    if (found) {
+      setConnecting(true);
+      try {
+        const res = await found.provider.connect();
+        const pk = res?.publicKey || found.provider.publicKey;
+        const addr = pk ? (pk.toBase58 ? pk.toBase58() : pk.toString()) : null;
+        if (!addr) throw new Error("Wallet did not return a public key.");
+        setWalletAddr(addr);
+        setWalletLabel(found.label);
+        setWalletMode("injected");
+      } catch (e) {
+        setError(e instanceof Error ? e.message : "Wallet connection canceled.");
+      } finally {
+        setConnecting(false);
+      }
       return;
     }
-    setConnecting(true);
-    try {
-      const res = await found.provider.connect();
-      const pk = res?.publicKey || found.provider.publicKey;
-      const addr = pk ? (pk.toBase58 ? pk.toBase58() : pk.toString()) : null;
-      if (!addr) throw new Error("Wallet did not return a public key.");
-      setWalletAddr(addr);
-      setWalletLabel(found.label);
-    } catch (e) {
-      setError(e instanceof Error ? e.message : "Wallet connection canceled.");
-    } finally {
-      setConnecting(false);
+
+    // 2. Android Chrome: Native Solana Mobile Wallet Adapter right inside Veto
+    if (isAndroidBrowser()) {
+      setConnecting(true);
+      try {
+        const chain = network === "devnet" ? "solana:devnet" : "solana:mainnet";
+        const auth = await transact(async (wallet) => {
+          return wallet.authorize({
+            chain,
+            identity: {
+              name: "Veto",
+              uri: window.location.origin,
+              icon: "/api/icon/192",
+            },
+          });
+        });
+        const firstAcc = auth.accounts?.[0];
+        if (!firstAcc?.address) {
+          throw new Error("No Solana account returned by mobile wallet.");
+        }
+        const pubkey = new PublicKey(
+          Buffer.from(firstAcc.address, "base64")
+        ).toBase58();
+        setWalletAddr(pubkey);
+        setWalletLabel("Mobile Wallet");
+        setWalletMode("mwa");
+        setMwaAuthToken(auth.auth_token || null);
+      } catch (e) {
+        setError(
+          e instanceof Error
+            ? `${e.message} (Make sure Phantom or Solflare is installed on this Android device.)`
+            : "Could not connect to mobile wallet."
+        );
+      } finally {
+        setConnecting(false);
+      }
+      return;
     }
+
+    setError(
+      "No Solana wallet extension found in this browser. Install Phantom/Solflare on desktop or use Android Chrome / Phantom's mobile browser."
+    );
   };
 
   const disconnectWallet = async () => {
-    const found = detectProvider();
-    try {
-      await found?.provider.disconnect?.();
-    } catch {}
+    if (walletMode === "injected") {
+      try {
+        await detectProvider()?.provider.disconnect?.();
+      } catch {}
+    }
     setWalletAddr(null);
+    setWalletMode(null);
+    setMwaAuthToken(null);
   };
 
   const handleLaunch = async (e: React.FormEvent) => {
@@ -153,19 +221,14 @@ export default function SafeLaunchStudio() {
     setError(null);
     setResult(null);
 
-    if (!walletAddr) {
+    if (!walletAddr || !walletMode) {
       setError("Connect your Solana wallet first to sign the Safe Launch.");
-      return;
-    }
-    const found = detectProvider();
-    if (!found) {
-      setError("Solana wallet provider unavailable.");
       return;
     }
 
     setLaunching(true);
     try {
-      setStage("Building atomic 6-instruction transaction...");
+      setStage("Building atomic 7-instruction transaction...");
       const prepRes = await fetch("/api/launch/prepare", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
@@ -173,6 +236,14 @@ export default function SafeLaunchStudio() {
           payer: walletAddr,
           name: name.trim(),
           symbol: symbol.trim().toUpperCase(),
+          description: description.trim(),
+          imageUrl: imageUrl.trim(),
+          emoji,
+          bg: bgHex,
+          website: website.trim(),
+          twitter: twitter.trim(),
+          telegram: telegram.trim(),
+          discord: discord.trim(),
           supply: supply.replace(/[,_\s]/g, ""),
           decimals,
           network,
@@ -183,20 +254,36 @@ export default function SafeLaunchStudio() {
         throw new Error(prepJson.error || "Could not build launch transaction.");
       }
 
-      const txBytes = base64ToUint8Array(prepJson.txBase64);
-      const tx = Transaction.from(txBytes);
-
       let signature = "";
-      if (found.provider.signTransaction) {
-        setStage(`Approve Safe Launch in ${walletLabel}...`);
-        const signedTx = await found.provider.signTransaction(tx);
-        const signedBytes = await Promise.resolve(signedTx.serialize());
-        setStage(`Broadcasting to Solana ${network === "devnet" ? "Devnet" : "Mainnet"}...`);
+
+      if (walletMode === "mwa") {
+        setStage("Approve Safe Launch in your Android wallet sheet...");
+        const chain = network === "devnet" ? "solana:devnet" : "solana:mainnet";
+        const signedBase64 = await transact(async (wallet) => {
+          const auth = await wallet.authorize({
+            chain,
+            identity: {
+              name: "Veto",
+              uri: window.location.origin,
+              icon: "/api/icon/192",
+            },
+            ...(mwaAuthToken ? { auth_token: mwaAuthToken } : {}),
+          });
+          setMwaAuthToken(auth.auth_token || null);
+          const signedRes = await wallet.signTransactions({
+            payloads: [prepJson.txBase64],
+          });
+          return signedRes.signed_payloads[0];
+        });
+
+        setStage(
+          `Broadcasting to Solana ${network === "devnet" ? "Devnet" : "Mainnet"}...`
+        );
         const bRes = await fetch("/api/launch/broadcast", {
           method: "POST",
           headers: { "Content-Type": "application/json" },
           body: JSON.stringify({
-            signedTxBase64: uint8ArrayToBase64(new Uint8Array(signedBytes)),
+            signedTxBase64: signedBase64,
             network,
           }),
         });
@@ -205,17 +292,47 @@ export default function SafeLaunchStudio() {
           throw new Error(bJson.error || "Transaction broadcast failed.");
         }
         signature = bJson.signature;
-      } else if (found.provider.signAndSendTransaction) {
-        setStage(`Sign & send Safe Launch in ${walletLabel}...`);
-        const sent = await found.provider.signAndSendTransaction(tx);
-        signature = typeof sent === "string" ? sent : sent.signature;
       } else {
-        throw new Error("Connected wallet does not support transaction signing.");
+        const found = detectProvider();
+        if (!found) throw new Error("Solana wallet provider unavailable.");
+
+        // Always pass a real Buffer so @solana/web3.js never throws "Expected Buffer"
+        const txBuf = Buffer.from(prepJson.txBase64, "base64");
+        const tx = Transaction.from(txBuf);
+
+        if (found.provider.signTransaction) {
+          setStage(`Approve Safe Launch in ${walletLabel}...`);
+          const signedTx = await found.provider.signTransaction(tx);
+          const signedBytes = await Promise.resolve(signedTx.serialize());
+          setStage(
+            `Broadcasting to Solana ${network === "devnet" ? "Devnet" : "Mainnet"}...`
+          );
+          const bRes = await fetch("/api/launch/broadcast", {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify({
+              signedTxBase64: Buffer.from(signedBytes).toString("base64"),
+              network,
+            }),
+          });
+          const bJson = await bRes.json();
+          if (!bRes.ok) {
+            throw new Error(bJson.error || "Transaction broadcast failed.");
+          }
+          signature = bJson.signature;
+        } else if (found.provider.signAndSendTransaction) {
+          setStage(`Sign & send Safe Launch in ${walletLabel}...`);
+          const sent = await found.provider.signAndSendTransaction(tx);
+          signature = typeof sent === "string" ? sent : sent.signature;
+        } else {
+          throw new Error("Connected wallet does not support transaction signing.");
+        }
       }
 
       setResult({
         mintAddress: prepJson.mintAddress,
         ataAddress: prepJson.ataAddress,
+        metadataUri: prepJson.metadataUri,
         signature,
         network,
         name: name.trim(),
@@ -249,12 +366,15 @@ export default function SafeLaunchStudio() {
   };
 
   const clusterQuery = result?.network === "devnet" ? "?cluster=devnet" : "";
+  const hasValidImgUrl =
+    imageUrl.trim().startsWith("https://") ||
+    imageUrl.trim().startsWith("http://");
 
   return (
     <div className="min-h-screen px-4 pt-5 pb-20 sm:px-6">
       <div className="mx-auto max-w-2xl">
         {/* Unified Top Bar */}
-        <header className="mb-6 flex items-center justify-between gap-2 rounded-full border border-black/5 bg-white/90 px-3 py-2 shadow-[0_8px_30px_-14px_rgba(20,20,22,0.12)] backdrop-blur-md">
+        <header className="mb-6 flex items-center justify-between gap-2 rounded-full border border-black/5 bg-white/90 px-2.5 py-2 shadow-[0_8px_30px_-14px_rgba(20,20,22,0.12)] backdrop-blur-md sm:px-3">
           <Link href="/" className="shrink-0 pl-1">
             <VetoWordmark />
           </Link>
@@ -294,18 +414,19 @@ export default function SafeLaunchStudio() {
         <div className="mb-5">
           <div className="mb-1.5 inline-flex items-center gap-1.5 text-[11px] font-extrabold tracking-wide text-[#6B5CE7] uppercase">
             <Sparkles className="h-3.5 w-3.5" />
-            Atomic Rug-Proof SPL Minter
+            Atomic Rug-Proof SPL + Metaplex Minter
           </div>
           <h1 className="text-3xl font-extrabold tracking-tight text-[#141416]">
             Veto Safe Launch
           </h1>
           <p className="mt-1 text-sm text-black/60">
-            Mint a fixed-supply Solana token where Mint Authority is revoked and
-            Freeze Authority is never enabled—all inside one atomic transaction.
+            Launch a token with on-chain logo, socials, immutable metadata,
+            revoked Mint Authority, and disabled Freeze Authority in one atomic
+            transaction.
           </p>
         </div>
 
-        {/* Network + Wallet Bar */}
+        {/* Network + In-App Wallet Bar */}
         <div className="mb-4 flex flex-wrap items-center justify-between gap-2 rounded-3xl border border-black/5 bg-white p-3.5 shadow-[0_12px_36px_-18px_rgba(20,20,22,0.12)]">
           <div className="flex rounded-full bg-[#F5F2FF] p-1 text-[11px] font-extrabold">
             <button
@@ -346,7 +467,7 @@ export default function SafeLaunchStudio() {
                 Disconnect
               </button>
             </div>
-          ) : hasProvider ? (
+          ) : hasInjected || canUseMwa ? (
             <button
               type="button"
               disabled={connecting}
@@ -354,7 +475,11 @@ export default function SafeLaunchStudio() {
               className="inline-flex items-center gap-1.5 rounded-full bg-[#141416] px-4 py-1.5 text-xs font-extrabold text-white transition hover:bg-black disabled:opacity-60"
             >
               <Wallet className="h-3.5 w-3.5 text-[#ABA0F2]" />
-              {connecting ? "Connecting..." : `Connect ${walletLabel}`}
+              {connecting
+                ? "Connecting..."
+                : hasInjected
+                  ? `Connect ${walletLabel}`
+                  : "Connect Wallet"}
             </button>
           ) : (
             <a
@@ -391,8 +516,8 @@ export default function SafeLaunchStudio() {
               <strong className="font-mono text-[#141416]">
                 {Number(result.supply).toLocaleString()}
               </strong>{" "}
-              minted to your wallet. Mint Authority is permanently revoked and
-              Freeze Authority was never enabled.
+              minted with immutable Metaplex metadata, revoked Mint Authority,
+              and disabled Freeze Authority.
             </p>
 
             <div className="mt-3 flex items-center justify-between gap-2 rounded-2xl bg-[#F8F7FC] px-3.5 py-2.5">
@@ -466,10 +591,50 @@ export default function SafeLaunchStudio() {
           onSubmit={handleLaunch}
           className="rounded-[32px] border border-black/5 bg-white p-5 shadow-[0_14px_45px_-18px_rgba(20,20,22,0.1)] sm:p-6"
         >
+          {/* Live Token Identity + Logo Preview */}
+          <div className="mb-5 flex items-center gap-4 rounded-2xl bg-[#F8F7FC] p-3.5">
+            <div
+              className="flex h-16 w-16 shrink-0 items-center justify-center overflow-hidden rounded-2xl border border-black/10 text-2xl font-extrabold text-white shadow-sm"
+              style={{
+                background: hasValidImgUrl
+                  ? "#141416"
+                  : `radial-gradient(circle at 25% 20%, #${bgHex} 0%, #141416 100%)`,
+              }}
+            >
+              {hasValidImgUrl ? (
+                // eslint-disable-next-line @next/next/no-img-element
+                <img
+                  src={imageUrl.trim()}
+                  alt="Token logo preview"
+                  className="h-full w-full object-cover"
+                />
+              ) : emoji ? (
+                <span>{emoji}</span>
+              ) : (
+                <span className="font-mono text-sm">
+                  {(symbol || "VETO").slice(0, 4)}
+                </span>
+              )}
+            </div>
+            <div className="min-w-0 flex-1">
+              <p className="truncate text-base font-extrabold text-[#141416]">
+                {name.trim() || "Your Token Name"}{" "}
+                <span className="font-mono text-xs text-[#6B5CE7]">
+                  ${symbol.trim() || "TICKER"}
+                </span>
+              </p>
+              <p className="mt-0.5 line-clamp-2 text-[11px] text-black/55">
+                {description.trim() ||
+                  "Live preview of how your token appears on Phantom, Solscan, and Veto."}
+              </p>
+            </div>
+          </div>
+
+          {/* Core Identity */}
           <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
             <div>
               <label className="mb-1.5 block text-[11px] font-extrabold tracking-wide text-black/50 uppercase">
-                Token Name
+                Token Name *
               </label>
               <input
                 type="text"
@@ -484,7 +649,7 @@ export default function SafeLaunchStudio() {
 
             <div>
               <label className="mb-1.5 block text-[11px] font-extrabold tracking-wide text-black/50 uppercase">
-                Ticker Symbol
+                Ticker Symbol *
               </label>
               <input
                 type="text"
@@ -498,10 +663,79 @@ export default function SafeLaunchStudio() {
             </div>
           </div>
 
+          {/* Logo URL + Built-in Emblem Builder */}
+          <div className="mt-4">
+            <label className="mb-1.5 inline-flex items-center gap-1.5 text-[11px] font-extrabold tracking-wide text-black/50 uppercase">
+              <ImageIcon className="h-3.5 w-3.5" />
+              Token Logo URL (Optional — or pick an emblem below)
+            </label>
+            <input
+              type="url"
+              placeholder="https://... (PNG, JPG, WebP, or IPFS gateway link)"
+              value={imageUrl}
+              onChange={(e) => setImageUrl(e.target.value)}
+              className="w-full rounded-2xl border border-black/10 bg-[#F8F7FC] px-3.5 py-2.5 text-xs font-semibold text-[#141416] outline-none focus:border-[#AB9FF2]"
+            />
+
+            {!hasValidImgUrl && (
+              <div className="mt-2.5 flex flex-wrap items-center justify-between gap-2 rounded-2xl bg-[#F8F7FC] p-2.5">
+                <div className="flex flex-wrap items-center gap-1">
+                  {EMBLEM_EMOJIS.map((em) => (
+                    <button
+                      key={em || "txt"}
+                      type="button"
+                      onClick={() => setEmoji(em)}
+                      className={`flex h-7 w-7 items-center justify-center rounded-full text-xs font-bold transition ${
+                        emoji === em
+                          ? "bg-[#141416] text-white"
+                          : "bg-white text-black/70 hover:bg-black/5"
+                      }`}
+                    >
+                      {em || "Aa"}
+                    </button>
+                  ))}
+                </div>
+                <div className="flex items-center gap-1.5">
+                  {EMBLEM_COLORS.map((c) => (
+                    <button
+                      key={c.hex}
+                      type="button"
+                      title={c.label}
+                      onClick={() => setBgHex(c.hex)}
+                      style={{ backgroundColor: `#${c.hex}` }}
+                      className={`h-5 w-5 rounded-full transition ${
+                        bgHex === c.hex
+                          ? "ring-2 ring-[#141416] ring-offset-2"
+                          : "opacity-75 hover:opacity-100"
+                      }`}
+                    />
+                  ))}
+                </div>
+              </div>
+            )}
+          </div>
+
+          {/* Description */}
+          <div className="mt-4">
+            <label className="mb-1.5 inline-flex items-center gap-1.5 text-[11px] font-extrabold tracking-wide text-black/50 uppercase">
+              <FileText className="h-3.5 w-3.5" />
+              Description
+            </label>
+            <textarea
+              rows={2}
+              maxLength={140}
+              placeholder="Short pitch for Phantom, Solscan, and DexScreener..."
+              value={description}
+              onChange={(e) => setDescription(e.target.value)}
+              className="w-full resize-none rounded-2xl border border-black/10 bg-[#F8F7FC] px-3.5 py-2.5 text-xs font-semibold text-[#141416] outline-none focus:border-[#AB9FF2]"
+            />
+          </div>
+
+          {/* Supply & Decimals */}
           <div className="mt-4 grid grid-cols-1 gap-4 sm:grid-cols-3">
             <div className="sm:col-span-2">
               <label className="mb-1.5 block text-[11px] font-extrabold tracking-wide text-black/50 uppercase">
-                Fixed Total Supply
+                Fixed Total Supply *
               </label>
               <input
                 type="text"
@@ -545,6 +779,44 @@ export default function SafeLaunchStudio() {
             </div>
           </div>
 
+          {/* Website & Social Links */}
+          <div className="mt-4">
+            <label className="mb-2 inline-flex items-center gap-1.5 text-[11px] font-extrabold tracking-wide text-black/50 uppercase">
+              <Globe className="h-3.5 w-3.5" />
+              Website &amp; Socials (Optional — Embedded in On-Chain Metadata)
+            </label>
+            <div className="grid grid-cols-1 gap-2.5 sm:grid-cols-2">
+              <input
+                type="url"
+                placeholder="Website (https://...)"
+                value={website}
+                onChange={(e) => setWebsite(e.target.value)}
+                className="w-full rounded-2xl border border-black/10 bg-[#F8F7FC] px-3.5 py-2 text-xs font-semibold text-[#141416] outline-none focus:border-[#AB9FF2]"
+              />
+              <input
+                type="url"
+                placeholder="X / Twitter (https://x.com/...)"
+                value={twitter}
+                onChange={(e) => setTwitter(e.target.value)}
+                className="w-full rounded-2xl border border-black/10 bg-[#F8F7FC] px-3.5 py-2 text-xs font-semibold text-[#141416] outline-none focus:border-[#AB9FF2]"
+              />
+              <input
+                type="url"
+                placeholder="Telegram (https://t.me/...)"
+                value={telegram}
+                onChange={(e) => setTelegram(e.target.value)}
+                className="w-full rounded-2xl border border-black/10 bg-[#F8F7FC] px-3.5 py-2 text-xs font-semibold text-[#141416] outline-none focus:border-[#AB9FF2]"
+              />
+              <input
+                type="url"
+                placeholder="Discord (https://discord.gg/...)"
+                value={discord}
+                onChange={(e) => setDiscord(e.target.value)}
+                className="w-full rounded-2xl border border-black/10 bg-[#F8F7FC] px-3.5 py-2 text-xs font-semibold text-[#141416] outline-none focus:border-[#AB9FF2]"
+              />
+            </div>
+          </div>
+
           {/* Enforced On-Chain Safety Guarantees */}
           <div className="mt-5 rounded-2xl bg-[#F5F2FF]/80 p-4">
             <p className="mb-2.5 text-[11px] font-extrabold tracking-wide text-[#4C3DC9] uppercase">
@@ -561,11 +833,11 @@ export default function SafeLaunchStudio() {
               </div>
               <div className="flex items-center gap-2 font-bold text-[#141416]">
                 <ShieldCheck className="h-4 w-4 shrink-0 text-emerald-600" />
-                Zero Platform Fee (Rent Only ~0.004 SOL)
+                Immutable Metaplex Metadata PDA
               </div>
               <div className="flex items-center gap-2 font-bold text-[#141416]">
                 <Rocket className="h-4 w-4 shrink-0 text-emerald-600" />
-                On-Chain Veto Launch Memo Stamp
+                Zero Platform Fee (Rent Only ~0.01 SOL)
               </div>
             </div>
           </div>
@@ -593,7 +865,7 @@ export default function SafeLaunchStudio() {
           <p className="mt-3 text-center text-[11px] text-black/45">
             {network === "devnet"
               ? "Devnet mode uses free test SOL. Switch your wallet to Devnet before signing."
-              : "Mainnet mode deploys a real SPL token. Only Solana network rent (~0.004 SOL) is charged."}
+              : "Mainnet mode deploys a real SPL token with immutable metadata. Only Solana network rent (~0.01 SOL) is charged."}
           </p>
         </form>
       </div>
