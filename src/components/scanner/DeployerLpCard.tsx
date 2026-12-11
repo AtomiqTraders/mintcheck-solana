@@ -156,6 +156,39 @@ export default function DeployerLpCard({
             </p>
           </div>
 
+          {/* 1b. Launch Bundle & Sniper Scan */}
+          {data.bundle && data.bundle.status !== "UNKNOWN" && (
+            <div className="rounded-2xl bg-[#F8F7FC] p-3.5">
+              <div className="flex items-center justify-between gap-2">
+                <span className="font-mono text-[10px] font-extrabold text-black/50 uppercase">
+                  Launch Block · Bundle &amp; Sniper Scan
+                </span>
+                <span
+                  className={`inline-flex shrink-0 items-center gap-1 rounded-full px-2.5 py-0.5 font-mono text-[10px] font-extrabold ${
+                    data.bundle.status === "BUNDLED"
+                      ? "bg-rose-500/15 text-rose-700"
+                      : data.bundle.status === "SNIPED"
+                        ? "bg-amber-500/15 text-amber-800"
+                        : data.bundle.status === "CLEAN"
+                          ? "bg-emerald-500/15 text-emerald-700"
+                          : "bg-black/8 text-black/55"
+                  }`}
+                >
+                  {data.bundle.status === "BUNDLED"
+                    ? `Bundled (${data.bundle.bundleCount})`
+                    : data.bundle.status === "SNIPED"
+                      ? `Sniped (${data.bundle.bundleCount + data.bundle.sniperCount})`
+                      : data.bundle.status === "CLEAN"
+                        ? "Clean Launch"
+                        : "Established"}
+                </span>
+              </div>
+              <p className="mt-1.5 text-[11px] font-medium text-black/65">
+                {data.bundle.headline}
+              </p>
+            </div>
+          )}
+
           {/* 2. Metaplex Metadata Mutability */}
           <div className="rounded-2xl bg-[#F8F7FC] p-3.5">
             <div className="flex items-center justify-between gap-3">
@@ -229,6 +262,19 @@ export default function DeployerLpCard({
                   {data.deployer.solBalance !== null && (
                     <span className="rounded-full bg-white px-2 py-0.5">
                       {data.deployer.solBalance.toFixed(2)} SOL
+                    </span>
+                  )}
+                  {data.deployer.history && (
+                    <span
+                      className={`rounded-full px-2 py-0.5 font-bold ${
+                        data.deployer.history.status === "SERIAL_LAUNCHER"
+                          ? "bg-rose-500/15 text-rose-700"
+                          : data.deployer.history.status === "REPEAT_DEPLOYER"
+                            ? "bg-amber-500/15 text-amber-800"
+                            : "bg-white text-black/60"
+                      }`}
+                    >
+                      {data.deployer.history.label}
                     </span>
                   )}
                   {data.deployer.pnl && (

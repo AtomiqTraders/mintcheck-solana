@@ -28,6 +28,8 @@ export default function AuditTabs({ report }: { report: MintCheckReport }) {
     setTabDir(tabOrder.indexOf(next) > tabOrder.indexOf(tab) ? 1 : -1);
     setTab(next);
   };
+  const [bundleWallets, setBundleWallets] = useState<string[]>([]);
+  const [sniperWallets, setSniperWallets] = useState<string[]>([]);
   const [walletTags, setWalletTags] = useState<
     Record<string, { isFresh: boolean; isCreator: boolean; txCount: number | null }>
   >({});
@@ -48,6 +50,14 @@ export default function AuditTabs({ report }: { report: MintCheckReport }) {
       .then((r) => (r.ok ? r.json() : null))
       .then((json) => {
         if (active && json?.tags) setWalletTags(json.tags);
+      })
+      .catch(() => {});
+    fetch(`/api/security?mint=${encodeURIComponent(report.mint)}`)
+      .then((r) => (r.ok ? r.json() : null))
+      .then((json) => {
+        if (!active || !json?.bundle) return;
+        setBundleWallets(Array.isArray(json.bundle.bundleWallets) ? json.bundle.bundleWallets : []);
+        setSniperWallets(Array.isArray(json.bundle.sniperWallets) ? json.bundle.sniperWallets : []);
       })
       .catch(() => {});
     return () => {
@@ -178,6 +188,16 @@ export default function AuditTabs({ report }: { report: MintCheckReport }) {
                     {!h.isLiquidityOrBurn && walletTags[h.address]?.isCreator && (
                       <span className="rounded-full bg-rose-500/15 px-2 py-0.5 font-mono text-[9px] font-extrabold text-rose-700">
                         CREATOR
+                      </span>
+                    )}
+                    {!h.isLiquidityOrBurn && bundleWallets.includes(h.address) && (
+                      <span className="rounded-full bg-rose-500/15 px-2 py-0.5 font-mono text-[9px] font-extrabold text-rose-700">
+                        BUNDLE
+                      </span>
+                    )}
+                    {!h.isLiquidityOrBurn && sniperWallets.includes(h.address) && (
+                      <span className="rounded-full bg-amber-500/15 px-2 py-0.5 font-mono text-[9px] font-extrabold text-amber-800">
+                        SNIPER
                       </span>
                     )}
                     {!h.isLiquidityOrBurn && walletTags[h.address]?.isFresh && (

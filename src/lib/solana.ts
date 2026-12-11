@@ -78,6 +78,17 @@ export async function inspectSolanaMint(
     const hasTransferFee = extensions.some(
       (ext) => ext.extension === "transferFeeConfig"
     );
+    const hasTransferHook = extensions.some(
+      (ext) => ext.extension === "transferHook"
+    );
+    const hasDefaultFrozenState = extensions.some(
+      (ext) =>
+        ext.extension === "defaultAccountState" &&
+        (ext as { state?: { state?: string } }).state?.state === "frozen"
+    );
+    const hasMintCloseAuthority = extensions.some(
+      (ext) => ext.extension === "mintCloseAuthority"
+    );
 
     return {
       validMint: true,
@@ -87,6 +98,9 @@ export async function inspectSolanaMint(
       freezeAuthority: info.freezeAuthority ?? null,
       hasPermanentDelegate,
       hasTransferFee,
+      hasTransferHook,
+      hasDefaultFrozenState,
+      hasMintCloseAuthority,
       checkedAt,
       rpcEndpoint: safeRpcLabel,
     };

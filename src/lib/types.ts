@@ -28,6 +28,9 @@ export interface SolanaAuthorityReport {
   freezeAuthority: string | null;
   hasPermanentDelegate: boolean;
   hasTransferFee: boolean;
+  hasTransferHook?: boolean;
+  hasDefaultFrozenState?: boolean;
+  hasMintCloseAuthority?: boolean;
   checkedAt: string;
   rpcEndpoint: string;
   error?: string;
