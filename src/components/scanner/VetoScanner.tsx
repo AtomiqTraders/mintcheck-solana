@@ -201,26 +201,32 @@ export default function VetoScanner({ initialMint }: { initialMint?: string }) {
             <VetoWordmark />
           </Link>
           <div className="flex items-center gap-0.5 rounded-full bg-[#F5F2FF] p-1 text-[11px] font-bold">
-            <span className="rounded-full bg-white px-2.5 py-1 text-[#141416] shadow-xs">
+            <span className="rounded-full bg-white px-2 py-1 text-[#141416] shadow-xs">
               Token
             </span>
             <Link
               href="/radar"
-              className="rounded-full px-2.5 py-1 text-black/55 transition hover:text-[#141416]"
+              className="rounded-full px-2 py-1 text-black/55 transition hover:text-[#141416]"
             >
               Radar
             </Link>
             <Link
               href="/compare"
-              className="rounded-full px-2.5 py-1 text-black/55 transition hover:text-[#141416]"
+              className="rounded-full px-2 py-1 text-black/55 transition hover:text-[#141416]"
             >
               VS
             </Link>
             <Link
               href="/wallet"
-              className="rounded-full px-2.5 py-1 text-black/55 transition hover:text-[#141416]"
+              className="rounded-full px-2 py-1 text-black/55 transition hover:text-[#141416]"
             >
               Wallet
+            </Link>
+            <Link
+              href="/launch"
+              className="rounded-full px-2 py-1 text-black/55 transition hover:text-[#141416]"
+            >
+              Launch
             </Link>
           </div>
         </header>
@@ -380,7 +386,7 @@ export default function VetoScanner({ initialMint }: { initialMint?: string }) {
 
                 <div className="shrink-0 text-right">
                   <span
-                    className={`inline-flex items-center gap-1 whitespace-nowrap rounded-full px-2.5 py-1 text-[11px] font-extrabold sm:px-3 sm:text-xs ${style.pill}`}
+                    className={`inline-flex items-center gap-1 whitespace-nowrap rounded-full px-2 py-1 text-[11px] font-extrabold sm:px-3 sm:text-xs ${style.pill}`}
                   >
                     {style.icon}
                     {style.label}
@@ -651,7 +657,7 @@ export default function VetoScanner({ initialMint }: { initialMint?: string }) {
                 </div>
                 {t.priceChange24hPct !== null && (
                   <span
-                    className={`rounded-full px-2.5 py-1 font-mono text-[11px] font-bold ${
+                    className={`rounded-full px-2 py-1 font-mono text-[11px] font-bold ${
                       t.priceChange24hPct >= 0
                         ? "bg-emerald-500/12 text-emerald-700"
                         : "bg-rose-500/12 text-rose-700"

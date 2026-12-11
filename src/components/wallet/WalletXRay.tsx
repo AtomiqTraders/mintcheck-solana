@@ -396,25 +396,31 @@ export default function WalletXRay({
           <div className="flex items-center gap-0.5 rounded-full bg-[#F5F2FF] p-1 text-[11px] font-bold">
             <Link
               href="/app"
-              className="rounded-full px-2.5 py-1 text-black/55 transition hover:text-[#141416]"
+              className="rounded-full px-2 py-1 text-black/55 transition hover:text-[#141416]"
             >
               Token
             </Link>
             <Link
               href="/radar"
-              className="rounded-full px-2.5 py-1 text-black/55 transition hover:text-[#141416]"
+              className="rounded-full px-2 py-1 text-black/55 transition hover:text-[#141416]"
             >
               Radar
             </Link>
             <Link
               href="/compare"
-              className="rounded-full px-2.5 py-1 text-black/55 transition hover:text-[#141416]"
+              className="rounded-full px-2 py-1 text-black/55 transition hover:text-[#141416]"
             >
               VS
             </Link>
-            <span className="rounded-full bg-white px-2.5 py-1 text-[#141416] shadow-xs">
+            <span className="rounded-full bg-white px-2 py-1 text-[#141416] shadow-xs">
               Wallet
             </span>
+            <Link
+              href="/launch"
+              className="rounded-full px-2 py-1 text-black/55 transition hover:text-[#141416]"
+            >
+              Launch
+            </Link>
           </div>
         </header>
 
@@ -548,7 +554,7 @@ export default function WalletXRay({
                     setInput(act.address);
                     runScan(act.address);
                   }}
-                  className="inline-flex items-center gap-1.5 rounded-2xl bg-[#F5F2FF]/80 px-2.5 py-1 text-[10px] font-bold text-[#141416] hover:bg-[#EAE4FF]"
+                  className="inline-flex items-center gap-1.5 rounded-2xl bg-[#F5F2FF]/80 px-2 py-1 text-[10px] font-bold text-[#141416] hover:bg-[#EAE4FF]"
                 >
                   <span className="font-mono text-[#4C3DC9]">{act.label}</span>
                   <span>${act.symbol}</span>

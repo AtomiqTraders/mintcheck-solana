@@ -361,24 +361,30 @@ export default function TokenCompare({
           <div className="flex items-center gap-0.5 rounded-full bg-[#F5F2FF] p-1 text-[11px] font-bold">
             <Link
               href="/app"
-              className="rounded-full px-2.5 py-1 text-black/55 transition hover:text-[#141416]"
+              className="rounded-full px-2 py-1 text-black/55 transition hover:text-[#141416]"
             >
               Token
             </Link>
             <Link
               href="/radar"
-              className="rounded-full px-2.5 py-1 text-black/55 transition hover:text-[#141416]"
+              className="rounded-full px-2 py-1 text-black/55 transition hover:text-[#141416]"
             >
               Radar
             </Link>
-            <span className="rounded-full bg-white px-2.5 py-1 text-[#141416] shadow-xs">
+            <span className="rounded-full bg-white px-2 py-1 text-[#141416] shadow-xs">
               VS
             </span>
             <Link
               href="/wallet"
-              className="rounded-full px-2.5 py-1 text-black/55 transition hover:text-[#141416]"
+              className="rounded-full px-2 py-1 text-black/55 transition hover:text-[#141416]"
             >
               Wallet
+            </Link>
+            <Link
+              href="/launch"
+              className="rounded-full px-2 py-1 text-black/55 transition hover:text-[#141416]"
+            >
+              Launch
             </Link>
           </div>
         </header>
@@ -503,7 +509,7 @@ export default function TokenCompare({
                 <button
                   type="button"
                   onClick={copyShareLink}
-                  className="inline-flex shrink-0 items-center gap-1 rounded-full bg-white/10 px-2.5 py-1.5 text-[10px] font-bold text-white transition hover:bg-white/20"
+                  className="inline-flex shrink-0 items-center gap-1 rounded-full bg-white/10 px-2 py-1.5 text-[10px] font-bold text-white transition hover:bg-white/20"
                 >
                   {copied ? (
                     <Check className="h-3 w-3 text-emerald-400" />
@@ -582,7 +588,7 @@ export default function TokenCompare({
                       </Link>
                       <Link
                         href={`/blink/${encodeURIComponent(side.mint)}`}
-                        className="inline-flex items-center justify-center gap-0.5 rounded-full bg-[#AB9FF2]/25 px-2.5 py-1.5 text-[10px] font-bold text-[#4C3DC9] transition hover:bg-[#AB9FF2]/45"
+                        className="inline-flex items-center justify-center gap-0.5 rounded-full bg-[#AB9FF2]/25 px-2 py-1.5 text-[10px] font-bold text-[#4C3DC9] transition hover:bg-[#AB9FF2]/45"
                         title="Open Solana Blink"
                       >
                         <Zap className="h-3 w-3" />
