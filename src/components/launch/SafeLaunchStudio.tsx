@@ -1,6 +1,7 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import React, { useEffect, useState } from "react";
+import type { CreatorLaunchRecord } from "@/lib/creatorLaunches";
 import Link from "next/link";
 import { Buffer } from "buffer";
 import { PublicKey, Transaction } from "@solana/web3.js";
@@ -95,7 +96,13 @@ const EMBLEM_COLORS = [
 
 const EMBLEM_EMOJIS = ["", "🚀", "🛡️", "🐱", "🐸", "⚡", "🔥", "💎", "🌙"];
 
-export default function SafeLaunchStudio() {
+export default function SafeLaunchStudio({
+  creatorSlot,
+  onLaunchSuccess,
+}: {
+  creatorSlot?: React.ReactNode;
+  onLaunchSuccess?: (record: CreatorLaunchRecord) => void;
+} = {}) {
   const [network, setNetwork] = useState<"mainnet-beta" | "devnet">("mainnet-beta");
   const [name, setName] = useState("");
   const [symbol, setSymbol] = useState("");
@@ -329,7 +336,7 @@ export default function SafeLaunchStudio() {
         }
       }
 
-      setResult({
+      const launched = {
         mintAddress: prepJson.mintAddress,
         ataAddress: prepJson.ataAddress,
         metadataUri: prepJson.metadataUri,
@@ -338,6 +345,16 @@ export default function SafeLaunchStudio() {
         name: name.trim(),
         symbol: symbol.trim().toUpperCase(),
         supply: supply.replace(/[,_\s]/g, ""),
+      };
+      setResult(launched);
+      onLaunchSuccess?.({
+        mintAddress: launched.mintAddress,
+        name: launched.name,
+        symbol: launched.symbol,
+        supply: launched.supply,
+        network: launched.network,
+        signature: launched.signature,
+        createdAt: Date.now(),
       });
     } catch (err) {
       setError(
@@ -425,6 +442,8 @@ export default function SafeLaunchStudio() {
             transaction.
           </p>
         </div>
+
+        {creatorSlot}
 
         {/* Network + In-App Wallet Bar */}
         <div className="mb-4 flex flex-wrap items-center justify-between gap-2 rounded-3xl border border-black/5 bg-white p-3.5 shadow-[0_12px_36px_-18px_rgba(20,20,22,0.12)]">
