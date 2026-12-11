@@ -185,3 +185,14 @@ html.dark .text-rose-900 {
     transform: scale(0.97);
   }
 }
+
+/* Active Tab Pill in Dark Mode (Phantom Lavender) */
+html.dark .veto-active-pill {
+  background-color: #aba0f2 !important;
+  border-color: transparent !important;
+}
+
+html.dark .veto-active-tab,
+html.dark .veto-active-tab span {
+  color: #111113 !important;
+}

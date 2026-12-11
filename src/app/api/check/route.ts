@@ -2,6 +2,7 @@ import { NextRequest, NextResponse } from "next/server";
 import { fetchCoinGeckoTokenBundle } from "@/lib/coingecko";
 import { buildMintCheckReport } from "@/lib/scorer";
 import { inspectSolanaMint, isValidSolanaAddress } from "@/lib/solana";
+import { enrichHoldersFromRpc } from "@/lib/rpcHolders";
 
 export async function GET(req: NextRequest) {
   const mint = req.nextUrl.searchParams.get("mint")?.trim();
@@ -37,6 +38,7 @@ export async function GET(req: NextRequest) {
     }
 
     const report = buildMintCheckReport(mint, cg, solana);
+    await enrichHoldersFromRpc(mint, report);
     return NextResponse.json(report);
   } catch (err) {
     return NextResponse.json(

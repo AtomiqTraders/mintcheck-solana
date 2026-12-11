@@ -81,14 +81,14 @@ export default function AuditTabs({ report }: { report: MintCheckReport }) {
             type="button"
             onClick={() => switchTab(t.id)}
             className={`relative flex-1 rounded-full py-2 text-xs font-bold transition ${
-              tab === t.id ? "text-[#141416]" : "text-black/45 hover:text-black"
+              tab === t.id ? "veto-active-tab text-[#141416]" : "text-black/45 hover:text-black"
             }`}
           >
             {tab === t.id && (
               <motion.span
                 layoutId="scanner-tab"
                 transition={{ type: "spring", stiffness: 380, damping: 30 }}
-                className="absolute inset-0 rounded-full bg-white shadow-sm"
+                className="veto-active-pill absolute inset-0 rounded-full bg-white shadow-sm"
               />
             )}
             <span className="relative z-10">{t.label}</span>
