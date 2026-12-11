@@ -1,8 +1,6 @@
 import type { Metadata, Viewport } from "next";
 import PwaRegister from "@/components/PwaRegister";
 import ThemeToggle from "@/components/ThemeToggle";
-import VetoWalletProvider from "@/components/wallet/VetoWalletProvider";
-import VetoWalletButton from "@/components/wallet/VetoWalletButton";
 import { Plus_Jakarta_Sans, JetBrains_Mono } from "next/font/google";
 import "./globals.css";
 
@@ -42,13 +40,15 @@ export const metadata: Metadata = {
   },
   openGraph: {
     title: "Veto — Know every Solana token before you swap",
-    description: "3-second Solana mint authority audits, DEX liquidity depth, non-LP whale splits, and shareable Solana Blinks.",
+    description:
+      "3-second Solana mint authority audits, DEX liquidity depth, non-LP whale splits, and shareable Solana Blinks.",
     images: [{ url: "/api/og/home", width: 1200, height: 630 }],
   },
   twitter: {
     card: "summary_large_image",
     title: "Veto — Know every Solana token before you swap",
-    description: "3-second Solana mint authority audits, DEX liquidity depth, non-LP whale splits, and shareable Solana Blinks.",
+    description:
+      "3-second Solana mint authority audits, DEX liquidity depth, non-LP whale splits, and shareable Solana Blinks.",
     images: ["/api/og/home"],
   },
 };
@@ -59,16 +59,22 @@ export default function RootLayout({
   children: React.ReactNode;
 }>) {
   return (
-    <html lang="en" suppressHydrationWarning className={`${jakarta.variable} ${mono.variable}`}>
+    <html
+      lang="en"
+      suppressHydrationWarning
+      className={`${jakarta.variable} ${mono.variable}`}
+    >
       <head>
-        <script dangerouslySetInnerHTML={{ __html: `(function(){try{var t=localStorage.getItem("veto-theme");if(t==="dark"||(!t&&window.matchMedia("(prefers-color-scheme: dark)").matches)){document.documentElement.classList.add("dark");}}catch(e){}})();` }} />
+        <script
+          dangerouslySetInnerHTML={{
+            __html: `(function(){try{var t=localStorage.getItem("veto-theme");if(t==="dark"||(!t&&window.matchMedia("(prefers-color-scheme: dark)").matches)){document.documentElement.classList.add("dark");}}catch(e){}})();`,
+          }}
+        />
       </head>
       <body className="min-h-screen bg-[#F5F2FF] font-sans text-[#141416] antialiased selection:bg-[#AB9FF2]/40">
-        <VetoWalletProvider walletButton={<VetoWalletButton />}>
-          <PwaRegister />
-          {children}
-          <ThemeToggle />
-        </VetoWalletProvider>
+        <PwaRegister />
+        {children}
+        <ThemeToggle />
       </body>
     </html>
   );

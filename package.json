@@ -9,7 +9,6 @@
     "lint": "eslint"
   },
   "dependencies": {
-    "@phantom/react-sdk": "^2.0.5",
     "@solana/web3.js": "^3.2.1",
     "lucide-react": "^1.89.0",
     "motion": "^15.0.2",
