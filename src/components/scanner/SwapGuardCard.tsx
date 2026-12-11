@@ -2,6 +2,7 @@
 
 import { useCallback, useEffect, useState } from "react";
 import { motion } from "motion/react";
+import { openJupiterSwapModal } from "@/lib/jupiterPlugin";
 import {
   ArrowRightLeft,
   CheckCircle2,
@@ -75,6 +76,7 @@ export default function SwapGuardCard({
   const [data, setData] = useState<QuoteData | null>(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
+  const [openingSwap, setOpeningSwap] = useState(false);
 
   const fetchQuote = useCallback(
     async (amt: number, targetUsdOverride?: number | null) => {
@@ -445,19 +447,50 @@ export default function SwapGuardCard({
               ))}
             </div>
 
-            <a
-              href={`https://jup.ag/swap/SOL-${encodeURIComponent(mint)}`}
-              target="_blank"
-              rel="noreferrer"
-              className={`inline-flex items-center gap-1 rounded-full px-3 py-1 text-[10px] font-extrabold transition ${
-                data.status === "VETO"
-                  ? "bg-rose-500/12 text-rose-700 hover:bg-rose-500/20"
-                  : "bg-[#141416] text-white hover:bg-black"
-              }`}
-            >
-              {data.status === "VETO" ? "Swap Anyway" : "Swap on Jupiter"}
-              <ExternalLink className="h-3 w-3" />
-            </a>
+            <div className="flex items-center gap-1.5">
+              <button
+                type="button"
+                disabled={openingSwap}
+                onClick={async () => {
+                  setOpeningSwap(true);
+                  try {
+                    await openJupiterSwapModal({
+                      outputMint: mint,
+                      solAmount: data.solAmount,
+                    });
+                  } catch {
+                    window.open(
+                      `https://jup.ag/swap/SOL-${encodeURIComponent(mint)}`,
+                      "_blank",
+                      "noopener,noreferrer"
+                    );
+                  } finally {
+                    setOpeningSwap(false);
+                  }
+                }}
+                className={`inline-flex items-center gap-1.5 rounded-full px-3 py-1 text-[10px] font-extrabold transition disabled:opacity-60 ${
+                  data.status === "VETO"
+                    ? "bg-rose-500/12 text-rose-700 hover:bg-rose-500/20"
+                    : "bg-[#141416] text-white hover:bg-black"
+                }`}
+              >
+                <ArrowRightLeft className="h-3 w-3" />
+                {openingSwap
+                  ? "Loading..."
+                  : data.status === "VETO"
+                    ? "Swap Anyway"
+                    : "Swap in Veto"}
+              </button>
+              <a
+                href={`https://jup.ag/swap/SOL-${encodeURIComponent(mint)}`}
+                target="_blank"
+                rel="noreferrer"
+                title="Open on jup.ag"
+                className="inline-flex items-center rounded-full bg-[#F5F2FF] p-1.5 text-black/55 transition hover:bg-[#EAE4FF] hover:text-[#141416]"
+              >
+                <ExternalLink className="h-3 w-3" />
+              </a>
+            </div>
           </div>
         </motion.div>
       ) : null}
