@@ -253,7 +253,7 @@ export default function VetoScanner({ initialMint }: { initialMint?: string }) {
               setError("Could not search ticker right now. Paste a Solana mint address.");
             }
           }}
-          className="mb-3 flex items-center gap-1.5 rounded-full border border-black/10 bg-white p-1.5 shadow-[0_10px_30px_-14px_rgba(20,20,22,0.12)]"
+          className="mb-3 flex items-center gap-1.5 rounded-full border border-black/10 bg-white p-1.5 shadow-[0_10px_30px_-14px_rgba(20,20,22,0.12)] transition-all duration-200 focus-within:border-[#AB9FF2] focus-within:ring-4 focus-within:ring-[#AB9FF2]/15"
         >
           <Search className="ml-3 h-4 w-4 shrink-0 text-black/40" />
           <input

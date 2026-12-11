@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useState } from "react";
+import { motion, AnimatePresence } from "motion/react";
 import { Star, History, X, Activity } from "lucide-react";
 import {
   clearRecentScans,
@@ -205,8 +206,14 @@ export default function WatchlistBar({
       </div>
 
       {/* Live Risk Diff Banner vs Prior Scan */}
+      <AnimatePresence initial={false}>
       {currentToken && activeDiff && (
-        <div
+        <motion.div
+          key="risk-diff"
+          initial={{ opacity: 0, y: -6 }}
+          animate={{ opacity: 1, y: 0 }}
+          exit={{ opacity: 0, y: -6 }}
+          transition={{ duration: 0.2, ease: [0.22, 1, 0.36, 1] }}
           className={`mt-2 flex items-center justify-between gap-2 rounded-2xl px-3 py-1.5 text-[11px] font-bold ${
             activeDiff.tone === "bad"
               ? "bg-rose-500/12 text-rose-800"
@@ -222,16 +229,23 @@ export default function WatchlistBar({
           <span className="font-mono text-[10px] font-extrabold">
             {activeDiff.text}
           </span>
-        </div>
+        </motion.div>
       )}
+      </AnimatePresence>
 
       {/* Horizontal Pill Strip */}
       {items.length > 0 && (
         <div className="mt-2.5 flex flex-wrap gap-1.5">
+          <AnimatePresence mode="popLayout" initial={false}>
           {items.map((item) => {
             const diff = buildDiffSummary(item);
             return (
-              <div
+              <motion.div
+                layout
+                initial={{ opacity: 0, scale: 0.92 }}
+                animate={{ opacity: 1, scale: 1 }}
+                exit={{ opacity: 0, scale: 0.88 }}
+                transition={{ duration: 0.18, ease: [0.22, 1, 0.36, 1] }}
                 key={`${tab}-${item.mint}`}
                 className="inline-flex items-center gap-1 rounded-full border border-black/5 bg-[#F8F7FC] pl-2.5 pr-1.5 py-1 text-[11px] font-bold text-[#141416]"
               >
@@ -271,9 +285,10 @@ export default function WatchlistBar({
                     <X className="h-3 w-3" />
                   </button>
                 )}
-              </div>
+              </motion.div>
             );
           })}
+          </AnimatePresence>
         </div>
       )}
     </div>
