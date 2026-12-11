@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useState } from "react";
+import { motion, AnimatePresence } from "motion/react";
 import { Moon, Sun } from "lucide-react";
 
 export default function ThemeToggle() {
@@ -24,14 +25,40 @@ export default function ThemeToggle() {
   if (!mounted) return null;
 
   return (
-    <button
+    <motion.button
       type="button"
       onClick={toggle}
+      whileTap={{ scale: 0.92 }}
+      transition={{ duration: 0.14, ease: [0.22, 1, 0.36, 1] }}
       aria-label={dark ? "Switch to light mode" : "Switch to dark mode"}
       title={dark ? "Light mode" : "Dark mode"}
-      className="fixed right-4 bottom-5 z-50 flex h-11 w-11 items-center justify-center rounded-full border border-black/10 bg-white/90 text-[#141416] shadow-lg backdrop-blur-md transition active:scale-95 hover:scale-105 dark:border-white/15 dark:bg-[#1B1929]/90 dark:text-[#F4F3FA]"
+      className="fixed right-4 bottom-5 z-50 flex h-11 w-11 items-center justify-center rounded-full border border-black/10 bg-white/90 text-[#141416] shadow-lg backdrop-blur-md dark:border-white/10 dark:bg-[#161619]/90 dark:text-[#F5F5F7]"
     >
-      {dark ? <Sun className="h-4.5 w-4.5 text-[#AB9FF2]" /> : <Moon className="h-4.5 w-4.5 text-[#6B5CE7]" />}
-    </button>
+      <AnimatePresence mode="wait" initial={false}>
+        {dark ? (
+          <motion.span
+            key="sun"
+            initial={{ opacity: 0, rotate: -35, scale: 0.8 }}
+            animate={{ opacity: 1, rotate: 0, scale: 1 }}
+            exit={{ opacity: 0, rotate: 35, scale: 0.8 }}
+            transition={{ duration: 0.18 }}
+            className="flex items-center justify-center"
+          >
+            <Sun className="h-4.5 w-4.5 text-[#ABA0F2]" />
+          </motion.span>
+        ) : (
+          <motion.span
+            key="moon"
+            initial={{ opacity: 0, rotate: 35, scale: 0.8 }}
+            animate={{ opacity: 1, rotate: 0, scale: 1 }}
+            exit={{ opacity: 0, rotate: -35, scale: 0.8 }}
+            transition={{ duration: 0.18 }}
+            className="flex items-center justify-center"
+          >
+            <Moon className="h-4.5 w-4.5 text-[#6B5CE7]" />
+          </motion.span>
+        )}
+      </AnimatePresence>
+    </motion.button>
   );
 }
