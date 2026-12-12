@@ -1,5 +1,7 @@
 "use client";
 
+
+import { TokenSocialLinks } from "@/components/scanner/TokenSocialLinks";
 import { detectSpoofRisk } from "@/lib/spoofDetector";
 import { useRouter } from "next/navigation";
 import { useEffect, useState, useCallback } from "react";
@@ -408,6 +410,12 @@ export default function VetoScanner({ initialMint }: { initialMint?: string }) {
               <p className="mt-3.5 text-sm leading-relaxed font-medium text-black/70">
                 {report.summary}
               </p>
+            <TokenSocialLinks
+              websites={report.token.websites}
+              twitterHandle={report.token.twitterHandle}
+              telegramHandle={report.token.telegramHandle}
+              discordUrl={report.token.discordUrl}
+            />
 
               {/* Hairline Market Strip */}
               <div className="mt-4 grid grid-cols-2 gap-2 rounded-2xl bg-[#F8F7FC] p-3 sm:grid-cols-4">

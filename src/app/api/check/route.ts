@@ -118,6 +118,9 @@ export async function GET(req: NextRequest) {
         if (tgHandle && !report.token.telegramHandle) {
           report.token.telegramHandle = tgHandle;
         }
+        if (row.discord && !report.token.discordUrl) {
+          report.token.discordUrl = row.discord;
+        }
         report.checks.unshift({
           id: "veto-safe-launch",
           label: "Veto Safe Launch Verified",

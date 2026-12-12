@@ -60,6 +60,7 @@ export interface MintCheckReport {
     websites: string[];
     twitterHandle: string | null;
     telegramHandle: string | null;
+  discordUrl?: string | null;
   };
   topPool: {
     name: string;
