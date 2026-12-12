@@ -1,6 +1,8 @@
 import { NextRequest, NextResponse } from "next/server";
+import { getSupabaseAdmin } from "@/lib/supabaseAdmin";
 
 const MAX_BYTES = 4 * 1024 * 1024; // 4 MB
+const BUCKET = "logos";
 
 export async function POST(req: NextRequest) {
   try {
@@ -21,7 +23,7 @@ export async function POST(req: NextRequest) {
       );
     }
 
-    const mime = file.type || "image/png";
+    const mime = file.type || "image/webp";
     if (!mime.startsWith("image/")) {
       return NextResponse.json(
         { error: "Only image files (PNG, JPG, WebP, GIF) are supported." },
@@ -37,9 +39,57 @@ export async function POST(req: NextRequest) {
           : mime === "image/gif"
             ? "gif"
             : "png";
-    const filename = `veto-token.${ext}`;
+    const shortId = `${Date.now().toString(36)}-${Math.random()
+      .toString(36)
+      .slice(2, 6)}`;
+    const filename = `${shortId}.${ext}`;
 
-    // 1. Optional Pinata IPFS if PINATA_JWT is configured in Vercel
+    // 1. Primary: Supabase Storage (auto-creates public 'logos' bucket if needed)
+    const supabase = getSupabaseAdmin();
+    if (supabase) {
+      const bytes = Buffer.from(await file.arrayBuffer());
+
+      let uploadRes = await supabase.storage
+        .from(BUCKET)
+        .upload(filename, bytes, {
+          contentType: mime,
+          cacheControl: "31536000",
+          upsert: false,
+        });
+
+      // If bucket doesn't exist yet, create it as public and retry once
+      if (uploadRes.error) {
+        await supabase.storage
+          .createBucket(BUCKET, {
+            public: true,
+            fileSizeLimit: MAX_BYTES,
+            allowedMimeTypes: [
+              "image/webp",
+              "image/png",
+              "image/jpeg",
+              "image/gif",
+            ],
+          })
+          .catch(() => {});
+
+        uploadRes = await supabase.storage
+          .from(BUCKET)
+          .upload(filename, bytes, {
+            contentType: mime,
+            cacheControl: "31536000",
+            upsert: false,
+          });
+      }
+
+      if (!uploadRes.error) {
+        const { data } = supabase.storage.from(BUCKET).getPublicUrl(filename);
+        if (data?.publicUrl) {
+          return NextResponse.json({ url: data.publicUrl });
+        }
+      }
+    }
+
+    // 2. Fallback: Pinata IPFS if PINATA_JWT is configured
     const pinataJwt = process.env.PINATA_JWT?.trim();
     if (pinataJwt) {
       const pinForm = new FormData();
@@ -63,7 +113,7 @@ export async function POST(req: NextRequest) {
       }
     }
 
-    // 2. Free permanent HTTPS hosting via catbox.moe (short URLs fit Metaplex 200-char URI cap)
+    // 3. Last fallback: catbox.moe
     const catForm = new FormData();
     catForm.append("reqtype", "fileupload");
     catForm.append("fileToUpload", file, filename);
