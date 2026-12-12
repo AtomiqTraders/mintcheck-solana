@@ -17,6 +17,8 @@ import {
   Search,
   TrendingUp,
   CheckCircle2,
+  Rocket,
+  Database,
 } from "lucide-react";
 import { VetoWordmark } from "@/components/VetoLogo";
 import { ScrollProgressBar } from "@/components/MotionPrimitives";
@@ -34,10 +36,10 @@ const HERO_QUICK = [
 const SUITE_CARDS = [
   {
     href: "/app",
-    tag: "Swap Guard + Risk Diffs",
-    title: "Token Safety, Quote Guard & Tape",
-    desc: "Scan any ticker or mint for SAFE / CAUTION / HIGH RISK verdicts, Pre-Swap Quote & Safe Size guards (1% / 3% slip), risk-diff tracking across scans, one-tap Copy Receipts, and a 10s auto-refreshing DEX tape.",
-    pills: ["Quote & Safe Size", "Risk Diffs", "Copy Receipt"],
+    tag: "Core Audit + Tape",
+    title: "Token Safety & Live DEX Tape",
+    desc: "Search by ticker or mint for instant SAFE / CAUTION / HIGH RISK verdicts, non-LP whale concentration, $1K swap impact, 10s auto-refreshing whale tape, and in-app trader bag inspection.",
+    pills: ["Ticker Search", "Auto-Refresh Tape", "Cloud Watchlist"],
     icon: ShieldCheck,
     accent: "bg-emerald-500/12 text-emerald-700",
   },
@@ -45,7 +47,7 @@ const SUITE_CARDS = [
     href: "/radar",
     tag: "Discovery + Megafilter",
     title: "Rug Radar & Safe Gems",
-    desc: "Screen brand-new Solana DEX launches in real time—or flip to Safe Gems powered by CoinGecko Megafilter (GT 75+, verified socials, $25K+ liquidity) layered with batched Solana RPC authority checks.",
+    desc: "Screen brand-new Solana DEX launches in real time—or flip to Safe Gems powered by CoinGecko Megafilter (GT 75+, verified socials, $25K+ liquidity) layered with batched RPC key checks.",
     pills: ["New Pools", "Safe Gems", "Batched RPC"],
     icon: Radio,
     accent: "bg-rose-500/12 text-rose-700",
@@ -54,37 +56,46 @@ const SUITE_CARDS = [
     href: "/compare",
     tag: "Head-to-Head",
     title: "Side-by-Side Token Compare",
-    desc: "Pit any two Solana tokens against each other across Veto score, DEX liquidity, estimated swap impact, top non-LP whale share, 24h buy pressure, and authority keys with shareable VS links.",
-    pills: ["6 Battle Metrics", "Quick VS Picker"],
+    desc: "Pit any two Solana tokens against each other across Veto score, DEX liquidity, estimated $1K slippage, top non-LP whale share, 24h buy pressure, and authority keys with shareable links.",
+    pills: ["6 Battle Metrics", "Shareable VS URL"],
     icon: Scale,
     accent: "bg-[#AB9FF2]/25 text-[#4C3DC9]",
   },
   {
     href: "/wallet",
     tag: "Portfolio + Smart Money",
-    title: "Wallet X-Ray, PnL & Activity Feed",
-    desc: "Audit SPL & Token-2022 holdings in one sweep alongside CoinGecko Solana Net PnL, Win Rate, Smart-Money badges, batch Refresh All, PnL/win-rate sorting, and a live Smart-Money Token Activity feed.",
-    pills: ["Batch Refresh", "Solana PnL", "Smart-Money Feed"],
+    title: "Wallet X-Ray & Solana PnL",
+    desc: "Connect Phantom/Solflare or paste any wallet to audit every SPL & Token-2022 holding in one sweep—paired with CoinGecko Solana Net PnL, Win Rate, and Smart-Money badges.",
+    pills: ["SPL + Token-2022", "Solana PnL", "Cloud Sync"],
     icon: Wallet,
     accent: "bg-amber-500/15 text-amber-800",
+  },
+  {
+    href: "/launch",
+    tag: "Creator Studio + Discord",
+    title: "Veto Safe Launch",
+    desc: "Sign in with Discord to mint fixed-supply SPL tokens with Mint Authority revoked, Freeze Authority disabled, immutable Metaplex metadata, gallery logo uploads, and cross-device launch tracking.",
+    pills: ["Discord Login", "Immutable Metadata", "Supabase Sync"],
+    icon: Rocket,
+    accent: "bg-[#6B5CE7]/15 text-[#4C3DC9]",
   },
 ];
 
 const DATA_PILLARS = [
   {
     icon: Activity,
-    title: "Live CoinGecko Onchain + Route Data",
-    body: "Combines CoinGecko pools, Megafilter, top holders, OHLCV, live trades, and Solana Wallet PnL with pre-swap route quotes and safe-size estimation.",
+    title: "10+ Live CoinGecko Onchain Endpoints",
+    body: "Pools, Megafilter, Top Holders, Hourly OHLCV, Live Trades, Multi-Token Pricing, Search, and Solana Wallet PnL—fetched live with zero fabricated stats.",
   },
   {
     icon: Zap,
-    title: "Direct Solana Mainnet RPC + Blinks",
-    body: "Verifies SPL & Token-2022 mint, freeze, and permanent delegate authorities directly on-chain, plus serves live GET/POST Solana Actions & Blinks.",
+    title: "Atomic Safe Launch + Solana Blinks",
+    body: "Builds atomic SPL + Metaplex metadata transactions with Mint Authority revoked and Freeze Authority disabled, plus live GET/POST Solana Actions & Blinks.",
   },
   {
-    icon: TrendingUp,
-    title: "Risk Diffs & Shareable Receipts",
-    body: "Tracks score, liquidity, and whale shifts across scans, formats one-tap shareable audit receipts, and lets you inspect trader bags from the live tape.",
+    icon: Database,
+    title: "Discord Auth + Supabase Cross-Device Sync",
+    body: "Authenticate via Discord OAuth2 with signed HTTP-only cookies to sync your launched coins, saved watchlist tokens, and tracked wallets across devices.",
   },
 ];
 
@@ -102,7 +113,7 @@ export default function LandingPage() {
     if (/^[1-9A-HJ-NP-Za-km-z]{32,44}$/.test(clean)) {
       router.push(`/check/${encodeURIComponent(clean)}`);
     } else {
-      router.push(`/app?q=${encodeURIComponent(clean)}`);
+      router.push("/app");
     }
   };
 
@@ -137,10 +148,10 @@ export default function LandingPage() {
 
           <motion.div whileTap={{ scale: 0.95 }}>
             <Link
-              href="/app"
+              href="/launch"
               className="inline-flex items-center gap-1.5 rounded-full bg-[#141416] px-4 py-2 text-xs font-extrabold text-white transition hover:bg-black"
             >
-              Launch App
+              Safe Launch
               <ArrowRight className="h-3.5 w-3.5 text-[#AB9FF2]" />
             </Link>
           </motion.div>
@@ -156,7 +167,7 @@ export default function LandingPage() {
           className="mx-auto mb-5 inline-flex items-center gap-2 rounded-full border border-black/5 bg-white/90 px-3.5 py-1.5 text-[11px] font-extrabold text-[#4C3DC9] shadow-xs"
         >
           <Sparkles className="h-3.5 w-3.5 text-[#6B5CE7]" />
-          Live Solana Pre-Swap Safety · Swap Guards, Risk Diffs &amp; Smart Money
+          Solana Token Safety, Safe Launch &amp; Cross-Device Creator Sync
         </motion.div>
 
         <motion.h1
@@ -167,7 +178,7 @@ export default function LandingPage() {
         >
           Veto bad Solana swaps{" "}
           <span className="bg-gradient-to-r from-[#6B5CE7] to-[#9B8AFB] bg-clip-text text-transparent">
-            before you sign.
+            and launch rug-proof.
           </span>
         </motion.h1>
 
@@ -177,9 +188,9 @@ export default function LandingPage() {
           transition={{ duration: 0.4, delay: 0.1 }}
           className="mx-auto mt-4 max-w-xl text-sm leading-relaxed font-medium text-black/60 sm:text-base"
         >
-          Mobile-first Solana audit &amp; execution safety—check quote impact
-          and safe sizing, track risk diffs, compare pools, and monitor smart
-          money in one place.
+          Audit any Solana token before signing, monitor fresh DEX launches,
+          compare pools side-by-side, inspect wallet PnL, or deploy an
+          immutable SPL token with revoked authorities.
         </motion.p>
 
         {/* Interactive Hero Search Bar */}
@@ -231,8 +242,15 @@ export default function LandingPage() {
           </div>
         </motion.div>
 
-        {/* Primary Quick Mode Pills */}
+        {/* Primary Quick Mode Pills + PWA Install */}
         <div className="mt-5 flex flex-wrap items-center justify-center gap-2.5">
+          <Link
+            href="/launch"
+            className="inline-flex items-center gap-1.5 rounded-full bg-[#141416] px-4 py-2 text-xs font-extrabold text-white shadow-xs transition hover:-translate-y-0.5 hover:bg-black"
+          >
+            <Rocket className="h-3.5 w-3.5 text-[#AB9FF2]" />
+            Veto Safe Launch
+          </Link>
           <Link
             href="/radar"
             className="inline-flex items-center gap-1.5 rounded-full bg-white px-4 py-2 text-xs font-extrabold text-[#141416] shadow-xs transition hover:-translate-y-0.5 hover:shadow-sm"
@@ -261,18 +279,19 @@ export default function LandingPage() {
         <HeroPreview />
       </section>
 
-      {/* 4-Mode Product Suite Bento */}
+      {/* Product Suite Bento */}
       <section className="mx-auto max-w-5xl px-4 py-12 sm:px-6">
         <div className="mb-8 text-center">
           <p className="text-[11px] font-extrabold tracking-wide text-[#6B5CE7] uppercase">
-            Four Modes · Zero Clutter
+            Five Integrated Workflows · Zero Clutter
           </p>
           <h2 className="mt-1.5 text-2xl font-extrabold tracking-[-0.04em] text-[#141416] sm:text-4xl">
-            Everything you check before hitting swap.
+            Audit, discover, compare, X-Ray, and launch safely.
           </h2>
           <p className="mx-auto mt-2 max-w-xl text-sm font-medium text-black/55">
             Heavy onchain math runs on the server; you get plain-English
-            verdicts, safe-size estimates, risk diffs, and one-tap receipts.
+            verdicts, atomic token minting, and cloud-synced watchlists across
+            mobile and desktop.
           </p>
         </div>
 
@@ -286,6 +305,9 @@ export default function LandingPage() {
                 whileInView={{ opacity: 1, y: 0 }}
                 viewport={{ once: true, amount: 0.25 }}
                 transition={{ duration: 0.3, delay: idx * 0.05 }}
+                className={
+                  idx === SUITE_CARDS.length - 1 ? "md:col-span-2" : undefined
+                }
               >
                 <Link
                   href={card.href}
@@ -361,15 +383,16 @@ export default function LandingPage() {
             <div className="max-w-xl">
               <div className="mb-2 inline-flex items-center gap-1.5 rounded-full bg-white/10 px-3 py-1 font-mono text-[10px] font-bold text-[#AB9FF2] uppercase">
                 <CheckCircle2 className="h-3.5 w-3.5" />
-                Solana Blinks · Dynamic Score Cards · Installable PWA
+                Solana Blinks · Safe Launch · Installable PWA
               </div>
               <h2 className="text-2xl font-extrabold tracking-[-0.04em] sm:text-3xl">
-                Share a live safety receipt anywhere traders talk.
+                Share a live safety receipt or launch rug-proof.
               </h2>
               <p className="mt-2 text-xs leading-relaxed text-white/70 sm:text-sm">
                 Every audit link generates an auto-rendered X &amp; Telegram
-                Score Card, a one-tap text receipt, and a live Solana Action/Blink
-                endpoint—so friends see the risk verdict right in their feed.
+                Score Card and a live Solana Action/Blink endpoint, while
+                creators can launch immutable SPL tokens under their Discord
+                identity.
               </p>
             </div>
 
@@ -377,11 +400,11 @@ export default function LandingPage() {
               <InstallAppButton variant="cta" />
               <motion.div whileTap={{ scale: 0.95 }}>
                 <Link
-                  href="/check/Dfh5DzRgSvvCFDoYc2ciTkMrbDfRKybA4SoFbPmApump"
+                  href="/launch"
                   className="inline-flex items-center gap-1.5 rounded-full bg-white px-6 py-3.5 text-sm font-extrabold text-[#141416] transition hover:bg-[#F5F2FF]"
                 >
-                  Try Live Audit
-                  <ArrowRight className="h-4 w-4" />
+                  Open Safe Launch
+                  <TrendingUp className="h-4 w-4" />
                 </Link>
               </motion.div>
             </div>
@@ -402,7 +425,8 @@ export default function LandingPage() {
           >
             Coingecko API
           </a>{" "}
-          · Authority verification via Direct Solana Mainnet RPC.
+          · Authority verification &amp; Safe Launch via Direct Solana RPC ·
+          Cloud sync powered by Supabase.
         </p>
       </footer>
     </div>
