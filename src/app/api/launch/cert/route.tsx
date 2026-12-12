@@ -1,9 +1,29 @@
 import { ImageResponse } from "next/og";
 import { NextRequest } from "next/server";
+import sharp from "sharp";
 
 function shortAddr(s: string, head = 6, tail = 6) {
   if (!s || s.length <= head + tail + 3) return s || "N/A";
   return `${s.slice(0, head)}...${s.slice(-tail)}`;
+}
+
+async function toPngDataUri(url: string): Promise<string> {
+  if (!/^https?:\/\//i.test(url)) return "";
+  try {
+    const controller = new AbortController();
+    const timer = setTimeout(() => controller.abort(), 5000);
+    const res = await fetch(url, { signal: controller.signal });
+    clearTimeout(timer);
+    if (!res.ok) return "";
+    const buf = Buffer.from(await res.arrayBuffer());
+    const png = await sharp(buf)
+      .resize(224, 224, { fit: "cover" })
+      .png()
+      .toBuffer();
+    return `data:image/png;base64,${png.toString("base64")}`;
+  } catch {
+    return "";
+  }
 }
 
 export async function GET(req: NextRequest) {
@@ -15,8 +35,9 @@ export async function GET(req: NextRequest) {
   const network = sp.get("network") === "devnet" ? "DEVNET" : "MAINNET";
   const sig = (sp.get("sig") || "").trim();
   const rawImage = (sp.get("image") || "").trim();
-  const image = /^https?:\/\//i.test(rawImage) ? rawImage : "";
   const isDownload = sp.get("download") === "1";
+
+  const logoDataUri = rawImage ? await toPngDataUri(rawImage) : "";
 
   const dateStr = new Date().toLocaleDateString("en-US", {
     month: "short",
@@ -24,13 +45,15 @@ export async function GET(req: NextRequest) {
     year: "numeric",
   });
 
-  const safeFileSymbol = symbol.toLowerCase().replace(/[^a-z0-9_-]/g, "") || "token";
+  const safeFileSymbol =
+    symbol.toLowerCase().replace(/[^a-z0-9_-]/g, "") || "token";
 
   const headers: Record<string, string> = {
     "Cache-Control": "public, max-age=300",
   };
   if (isDownload) {
-    headers["Content-Disposition"] = `attachment; filename="veto-cert-${safeFileSymbol}.png"`;
+    headers["Content-Disposition"] =
+      `attachment; filename="veto-cert-${safeFileSymbol}.png"`;
   }
 
   return new ImageResponse(
@@ -60,22 +83,33 @@ export async function GET(req: NextRequest) {
             width: "100%",
           }}
         >
-          <div style={{ display: "flex", flexDirection: "row", alignItems: "center", gap: "14px" }}>
+          <div
+            style={{
+              display: "flex",
+              flexDirection: "row",
+              alignItems: "center",
+              gap: "14px",
+            }}
+          >
+            {/* Veto Brand Mark */}
             <div
               style={{
-                width: "44px",
-                height: "44px",
-                borderRadius: "12px",
-                backgroundColor: "#AB9FF2",
-                color: "#141416",
+                width: "46px",
+                height: "46px",
+                borderRadius: "14px",
+                backgroundColor: "#B7AAFF",
                 display: "flex",
                 alignItems: "center",
                 justifyContent: "center",
-                fontWeight: 900,
-                fontSize: "24px",
               }}
             >
-              V.
+              <svg width="30" height="30" viewBox="0 0 32 32" fill="none">
+                <path
+                  d="M6.5 8.5L13.2 24H16.8L23.5 8.5H19.4L15 19.3L10.6 8.5H6.5Z"
+                  fill="#141416"
+                />
+                <circle cx="24.5" cy="22.3" r="2.2" fill="#141416" />
+              </svg>
             </div>
             <div style={{ display: "flex", flexDirection: "column" }}>
               <div
@@ -87,13 +121,26 @@ export async function GET(req: NextRequest) {
               >
                 VETO VERIFIED LAUNCH CERTIFICATE
               </div>
-              <div style={{ fontSize: "13px", color: "rgba(255,255,255,0.6)", marginTop: "2px" }}>
+              <div
+                style={{
+                  fontSize: "13px",
+                  color: "rgba(255,255,255,0.6)",
+                  marginTop: "2px",
+                }}
+              >
                 {`On-Chain Anti-Rug Proof · Issued ${dateStr}`}
               </div>
             </div>
           </div>
 
-          <div style={{ display: "flex", flexDirection: "row", alignItems: "center", gap: "10px" }}>
+          <div
+            style={{
+              display: "flex",
+              flexDirection: "row",
+              alignItems: "center",
+              gap: "10px",
+            }}
+          >
             <div
               style={{
                 display: "flex",
@@ -139,9 +186,9 @@ export async function GET(req: NextRequest) {
             gap: "28px",
           }}
         >
-          {image ? (
+          {logoDataUri ? (
             <img
-              src={image}
+              src={logoDataUri}
               width={112}
               height={112}
               style={{
@@ -170,7 +217,14 @@ export async function GET(req: NextRequest) {
           )}
 
           <div style={{ display: "flex", flexDirection: "column", gap: "10px" }}>
-            <div style={{ display: "flex", flexDirection: "row", alignItems: "center", gap: "16px" }}>
+            <div
+              style={{
+                display: "flex",
+                flexDirection: "row",
+                alignItems: "center",
+                gap: "16px",
+              }}
+            >
               <div style={{ fontSize: "50px", fontWeight: 900, color: "#FFFFFF" }}>
                 {name}
               </div>
@@ -195,7 +249,14 @@ export async function GET(req: NextRequest) {
         </div>
 
         {/* Guarantees Row */}
-        <div style={{ display: "flex", flexDirection: "row", gap: "16px", width: "100%" }}>
+        <div
+          style={{
+            display: "flex",
+            flexDirection: "row",
+            gap: "16px",
+            width: "100%",
+          }}
+        >
           {[
             "Mint Authority Revoked",
             "Freeze Authority Disabled",
