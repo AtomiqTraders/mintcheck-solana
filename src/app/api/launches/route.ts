@@ -1,3 +1,4 @@
+import { notifyNewLaunch } from "@/lib/launchAlerts";
 import { NextRequest, NextResponse } from "next/server";
 import { getDiscordSession } from "@/lib/discordAuth";
 import { getSupabaseAdmin } from "@/lib/supabaseAdmin";
@@ -200,6 +201,20 @@ export async function POST(req: NextRequest) {
       .single();
 
     if (error) throw error;
+
+    // Fire-and-forget Discord / Telegram webhook alert (non-blocking)
+    const _alertSrc = (body ?? {}) as Record<string, unknown>;
+    await notifyNewLaunch({
+      mintAddress: String(_alertSrc.mint_address || _alertSrc.mintAddress || _alertSrc.mint || ""),
+      name: String(_alertSrc.name || "Solana Token"),
+      symbol: String(_alertSrc.symbol || "TOKEN"),
+      network: String(_alertSrc.network || "mainnet"),
+      supply: (_alertSrc.supply ?? _alertSrc.totalSupply) as string | number | undefined,
+      imageUrl: (_alertSrc.image_url || _alertSrc.imageUrl || null) as string | null,
+      creatorUsername: (_alertSrc.creator_username || _alertSrc.creatorUsername || null) as string | null,
+      website: (_alertSrc.website || null) as string | null,
+      twitter: (_alertSrc.twitter || null) as string | null,
+    }).catch(() => {});
 
     return NextResponse.json({
       saved: true,
