@@ -1,5 +1,8 @@
 "use client";
 
+
+import { LiquidityPoolModal } from "@/components/launch/LiquidityPoolModal";
+import type { LaunchMarketStat } from "@/app/api/launches/market/route";
 import React, { useEffect, useState } from "react";
 import Link from "next/link";
 import {
@@ -14,7 +17,7 @@ import {
   RefreshCw,
   X,
   Save,
-} from "lucide-react";
+  Droplets } from "lucide-react";
 import { VetoWordmark } from "@/components/VetoLogo";
 import { VetoNavTabs } from "@/components/VetoNavTabs";
 
@@ -47,6 +50,8 @@ export default function CoinsTracker() {
   const [scope, setScope] = useState<"all" | "mine">("all");
   const [netFilter, setNetFilter] = useState<"all" | "mainnet-beta" | "devnet">("all");
   const [launches, setLaunches] = useState<TrackedLaunch[]>([]);
+  const [lpCoin, setLpCoin] = useState<{ mint: string; symbol: string; name: string; network?: string } | null>(null);
+  const [markets, setMarkets] = useState<Record<string, LaunchMarketStat>>({});
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
   const [copiedMint, setCopiedMint] = useState<string | null>(null);
@@ -483,6 +488,21 @@ export default function CoinsTracker() {
                       <Award className="h-3.5 w-3.5" />
                       Certificate
                     </a>
+                        <button
+                          type="button"
+                          onClick={() =>
+                            setLpCoin({
+                              mint: coin.mintAddress,
+                              symbol: coin.symbol,
+                              name: coin.name,
+                              network: coin.network,
+                            })
+                          }
+                          className="inline-flex items-center gap-1.5 rounded-full border border-[#6B5CE7]/25 bg-[#F5F2FF] px-3 py-1.5 text-xs font-extrabold text-[#6B5CE7] transition hover:bg-[#6B5CE7] hover:text-white"
+                        >
+                          <Droplets className="h-3.5 w-3.5" />
+                          Add LP
+                        </button>
                     <a
                       href={solscanUrl}
                       target="_blank"
@@ -513,6 +533,15 @@ export default function CoinsTracker() {
           </div>
         )}
       </main>
+    
+      <LiquidityPoolModal
+        open={Boolean(lpCoin)}
+        onClose={() => setLpCoin(null)}
+        mint={lpCoin?.mint || ""}
+        symbol={lpCoin?.symbol || ""}
+        name={lpCoin?.name || ""}
+        network={lpCoin?.network}
+      />
     </div>
   );
 }
