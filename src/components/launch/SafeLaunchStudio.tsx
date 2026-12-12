@@ -767,7 +767,48 @@ export default function SafeLaunchStudio({
                   <ArrowRight className="h-3.5 w-3.5" />
                 </Link>
               )}
-              <a
+              
+            {/* Veto Verified Launch Certificate Preview + Download */}
+            {(() => {
+              const certParams = new URLSearchParams({
+                name: String(result.name || ""),
+                symbol: String(result.symbol || ""),
+                mint: String(result.mintAddress || ""),
+                supply: Number(result.supply || 0).toLocaleString(),
+                network: String(result.network || "mainnet-beta"),
+                sig: String(result.signature || ""),
+                ...(imageUrl ? { image: imageUrl } : {}),
+              });
+              const certUrl = `/api/launch/cert?${certParams.toString()}`;
+              return (
+                <div className="mb-3 space-y-2.5">
+                  <div className="overflow-hidden rounded-2xl border border-black/10 bg-[#141416] shadow-sm">
+                    <img
+                      src={certUrl}
+                      alt={`Veto Verified Launch Certificate for $${result.symbol}`}
+                      className="block w-full aspect-[1200/630] object-cover"
+                    />
+                  </div>
+                  <div className="grid grid-cols-2 gap-2">
+                    <a
+                      href={certUrl}
+                      download={`veto-certificate-${String(result.symbol || "token").toLowerCase()}.png`}
+                      className="inline-flex items-center justify-center gap-1.5 rounded-full bg-[#141416] px-4 py-2.5 text-xs font-extrabold text-white transition hover:bg-black"
+                    >
+                      Download Certificate
+                    </a>
+                    <a
+                      href={`/check/${encodeURIComponent(String(result.mintAddress || ""))}`}
+                      className="inline-flex items-center justify-center gap-1.5 rounded-full bg-[#6B5CE7] px-4 py-2.5 text-xs font-extrabold text-white transition hover:bg-[#5848D6]"
+                    >
+                      Open Veto Audit
+                    </a>
+                  </div>
+                </div>
+              );
+            })()}
+
+            <a
                 href={`https://solscan.io/tx/${encodeURIComponent(
                   result.signature
                 )}${clusterQuery}`}
