@@ -22,6 +22,7 @@ import ScanLoader from "@/components/scanner/ScanLoader";
 import type { WalletHolding } from "@/app/api/wallet/route";
 import type { WalletPnlSummary } from "@/lib/walletPnl";
 import WalletPnlCard from "@/components/wallet/WalletPnlCard";
+import { fetchCloudUserState, pushCloudPatch } from "@/lib/cloudSync";
 import { Bookmark, Trash2, Flame, ArrowUpDown } from "lucide-react";
 import {
   getTrackedWallets,
@@ -202,6 +203,15 @@ export default function WalletXRay({
   });
   useEffect(() => {
     setTracked(getTrackedWallets());
+    fetchCloudUserState().then((cloud) => {
+      if (!cloud) return;
+      if (cloud.trackedWallets.length > 0) {
+        setTracked(cloud.trackedWallets);
+        try {
+          window.localStorage.setItem("veto_tracked_wallets_v1", JSON.stringify(cloud.trackedWallets));
+        } catch {}
+      }
+    });
   }, []);
 
   useEffect(() => {
@@ -531,7 +541,11 @@ export default function WalletXRay({
                   <button
                     type="button"
                     title="Untrack wallet"
-                    onClick={() => setTracked(removeTrackedWallet(w.address))}
+                    onClick={() => {
+                      const next = removeTrackedWallet(w.address);
+                      setTracked(next);
+                      void pushCloudPatch({ trackedWallets: next });
+                    }}
                     className="rounded-full p-0.5 text-black/35 hover:bg-black/5 hover:text-rose-600"
                   >
                     <Trash2 className="h-3 w-3" />

@@ -3,6 +3,7 @@
 import { useEffect, useState } from "react";
 import { motion, AnimatePresence } from "motion/react";
 import { Star, History, X, Activity } from "lucide-react";
+import { fetchCloudUserState, pushCloudPatch } from "@/lib/cloudSync";
 import {
   clearRecentScans,
   getRecentScans,
@@ -92,6 +93,16 @@ export default function WatchlistBar({
     setRecent(r);
     if (w.length === 0 && r.length > 0) setTab("recent");
     setHydrated(true);
+    fetchCloudUserState().then((cloud) => {
+      if (!cloud) return;
+      if (cloud.watchlist.length > 0) {
+        setWatchlist(cloud.watchlist);
+        setTab("watch");
+        try {
+          window.localStorage.setItem("veto_watchlist_v1", JSON.stringify(cloud.watchlist));
+        } catch {}
+      }
+    });
   }, []);
 
   useEffect(() => {
@@ -179,6 +190,7 @@ export default function WatchlistBar({
               onClick={() => {
                 const next = toggleWatchlistItem(currentToken);
                 setWatchlist(next);
+                void pushCloudPatch({ watchlist: next });
                 if (!isStarred) setTab("watch");
               }}
               className={`inline-flex items-center gap-1 rounded-full px-3 py-1 text-[11px] font-extrabold transition ${
@@ -279,7 +291,11 @@ export default function WatchlistBar({
                   <button
                     type="button"
                     title="Remove from watchlist"
-                    onClick={() => setWatchlist(removeWatchlistItem(item.mint))}
+                    onClick={() => {
+                    const next = removeWatchlistItem(item.mint);
+                    setWatchlist(next);
+                    void pushCloudPatch({ watchlist: next });
+                  }}
                     className="rounded-full p-0.5 text-black/35 hover:bg-black/5 hover:text-rose-600"
                   >
                     <X className="h-3 w-3" />
