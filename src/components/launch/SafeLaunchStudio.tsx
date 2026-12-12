@@ -588,7 +588,7 @@ export default function SafeLaunchStudio({
     <div className="min-h-screen px-4 pt-5 pb-20 sm:px-6">
       <div className="mx-auto max-w-2xl">
         {/* Unified Top Bar */}
-        <header className="mb-6 flex items-center justify-between gap-2 gap-2 rounded-full border border-black/5 bg-white/90 px-2.5 py-2 shadow-[0_8px_30px_-14px_rgba(20,20,22,0.12)] backdrop-blur-md sm:px-3">
+        <header className="relative mb-6 flex items-center justify-between gap-2 gap-2 rounded-full border border-black/5 bg-white/90 px-2.5 py-2 shadow-[0_8px_30px_-14px_rgba(20,20,22,0.12)] backdrop-blur-md sm:px-3 z-50">
           <Link href="/" className="shrink-0 pl-1">
             <VetoWordmark />
           </Link>

@@ -39,7 +39,7 @@ export function VetoNavTabs({ active }: { active: VetoTab }) {
   }, [open]);
 
   return (
-    <div ref={wrapRef} className="relative">
+    <div ref={wrapRef} className="relative z-[100]">
       <button
         type="button"
         onClick={() => setOpen((v) => !v)}
@@ -56,7 +56,7 @@ export function VetoNavTabs({ active }: { active: VetoTab }) {
       </button>
 
       {open && (
-        <div className="absolute right-0 mt-2 w-56 origin-top-right rounded-3xl border border-black/10 bg-white/95 p-2 shadow-xl backdrop-blur-md">
+        <div className="absolute right-0 z-[100] mt-2 w-56 origin-top-right rounded-3xl border border-black/10 bg-white p-2 shadow-2xl">
           <div className="space-y-1">
             {TABS.map((t) => {
               const isActive = t.id === active;
