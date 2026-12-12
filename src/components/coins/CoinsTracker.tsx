@@ -151,7 +151,7 @@ export default function CoinsTracker() {
     <div className="min-h-screen bg-[#F5F2FF] pb-20 text-[#141416]">
       {/* Floating Header Nav */}
       <div className="sticky top-3 z-40 mx-auto max-w-2xl px-3">
-        <header className="flex flex-col gap-2 sm:flex-row sm:items-center sm:justify-between rounded-3xl sm:rounded-full border border-black/5 bg-white/90 px-3.5 py-2 shadow-sm backdrop-blur-md gap-2">
+        <header className="flex items-center justify-between gap-2 rounded-full border border-black/5 bg-white/90 px-3.5 py-2 shadow-sm backdrop-blur-md gap-2">
           <Link href="/" aria-label="Veto home">
             <VetoWordmark />
           </Link>
@@ -285,7 +285,7 @@ export default function CoinsTracker() {
                 sig: coin.signature,
                 ...(coin.imageUrl ? { image: coin.imageUrl } : {}),
               });
-              const certUrl = `/api/launch/cert?${certParams.toString()}`;
+              const certUrl = `/api/launch/cert?${certParams.toString()}&download=1`;
               const isEditing = editingMint === coin.mintAddress;
 
               return (
@@ -295,17 +295,14 @@ export default function CoinsTracker() {
                 >
                   <div className="flex items-start justify-between gap-3">
                     <div className="flex items-center gap-3">
-                      {coin.imageUrl ? (
-                        <img
-                          src={coin.imageUrl}
+                      <img
+                          src={
+                            coin.imageUrl ||
+                            `/api/launch/icon?s=${encodeURIComponent(coin.symbol)}&bg=6B5CE7`
+                          }
                           alt={coin.symbol}
-                          className="h-12 w-12 rounded-2xl border border-black/10 object-cover"
+                          className="h-12 w-12 shrink-0 rounded-2xl border border-black/10 object-cover"
                         />
-                      ) : (
-                        <div className="flex h-12 w-12 items-center justify-center rounded-2xl bg-[#6B5CE7] text-sm font-extrabold text-white">
-                          {coin.symbol.slice(0, 2)}
-                        </div>
-                      )}
                       <div>
                         <div className="flex flex-wrap items-center gap-1.5">
                           <h2 className="text-base font-extrabold tracking-[-0.02em]">

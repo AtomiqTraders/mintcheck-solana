@@ -100,8 +100,12 @@ export async function GET(req: NextRequest) {
           report.token.name = row.name || report.token.name;
           report.token.symbol = row.symbol || report.token.symbol;
         }
-        if (!report.token.imageUrl && row.image_url) {
-          report.token.imageUrl = row.image_url;
+        if (!report.token.imageUrl) {
+          report.token.imageUrl =
+            row.image_url ||
+            `${req.nextUrl.origin}/api/launch/icon?s=${encodeURIComponent(
+              row.symbol || "VETO"
+            )}&bg=6B5CE7`;
         }
         if (row.website && !report.token.websites.includes(row.website)) {
           report.token.websites = [row.website, ...report.token.websites];

@@ -1,9 +1,8 @@
 import { ImageResponse } from "next/og";
 import { NextRequest } from "next/server";
 
-
 function shortAddr(s: string, head = 6, tail = 6) {
-  if (!s || s.length <= head + tail + 3) return s || "—";
+  if (!s || s.length <= head + tail + 3) return s || "N/A";
   return `${s.slice(0, head)}...${s.slice(-tail)}`;
 }
 
@@ -15,12 +14,24 @@ export async function GET(req: NextRequest) {
   const supply = (sp.get("supply") || "1,000,000,000").slice(0, 24);
   const network = sp.get("network") === "devnet" ? "DEVNET" : "MAINNET";
   const sig = (sp.get("sig") || "").trim();
-  const image = (sp.get("image") || "").trim();
+  const rawImage = (sp.get("image") || "").trim();
+  const image = /^https?:\/\//i.test(rawImage) ? rawImage : "";
+  const isDownload = sp.get("download") === "1";
+
   const dateStr = new Date().toLocaleDateString("en-US", {
     month: "short",
     day: "numeric",
     year: "numeric",
   });
+
+  const safeFileSymbol = symbol.toLowerCase().replace(/[^a-z0-9_-]/g, "") || "token";
+
+  const headers: Record<string, string> = {
+    "Cache-Control": "public, max-age=300",
+  };
+  if (isDownload) {
+    headers["Content-Disposition"] = `attachment; filename="veto-cert-${safeFileSymbol}.png"`;
+  }
 
   return new ImageResponse(
     (
@@ -31,28 +42,31 @@ export async function GET(req: NextRequest) {
           display: "flex",
           flexDirection: "column",
           justifyContent: "space-between",
-          background: "linear-gradient(135deg, #111116 0%, #1B1730 55%, #141418 100%)",
+          backgroundColor: "#141320",
+          backgroundImage:
+            "linear-gradient(135deg, #111116 0%, #1E1938 55%, #141418 100%)",
           color: "#FFFFFF",
           padding: "48px 56px",
           fontFamily: "sans-serif",
-          position: "relative",
         }}
       >
         {/* Top Row: Brand + Seal */}
         <div
           style={{
             display: "flex",
+            flexDirection: "row",
             alignItems: "center",
             justifyContent: "space-between",
+            width: "100%",
           }}
         >
-          <div style={{ display: "flex", alignItems: "center", gap: "14px" }}>
+          <div style={{ display: "flex", flexDirection: "row", alignItems: "center", gap: "14px" }}>
             <div
               style={{
                 width: "44px",
                 height: "44px",
                 borderRadius: "12px",
-                background: "#AB9FF2",
+                backgroundColor: "#AB9FF2",
                 color: "#141416",
                 display: "flex",
                 alignItems: "center",
@@ -64,37 +78,31 @@ export async function GET(req: NextRequest) {
               V.
             </div>
             <div style={{ display: "flex", flexDirection: "column" }}>
-              <span
+              <div
                 style={{
                   fontSize: "14px",
-                  letterSpacing: "0.18em",
                   color: "#AB9FF2",
                   fontWeight: 800,
                 }}
               >
                 VETO VERIFIED LAUNCH CERTIFICATE
-              </span>
-              <span style={{ fontSize: "13px", color: "rgba(255,255,255,0.55)" }}>
-                On-Chain Anti-Rug Proof · Issued {dateStr}
-              </span>
+              </div>
+              <div style={{ fontSize: "13px", color: "rgba(255,255,255,0.6)", marginTop: "2px" }}>
+                {`On-Chain Anti-Rug Proof · Issued ${dateStr}`}
+              </div>
             </div>
           </div>
 
-          <div
-            style={{
-              display: "flex",
-              alignItems: "center",
-              gap: "10px",
-            }}
-          >
+          <div style={{ display: "flex", flexDirection: "row", alignItems: "center", gap: "10px" }}>
             <div
               style={{
+                display: "flex",
                 padding: "8px 18px",
                 borderRadius: "999px",
-                background:
+                backgroundColor:
                   network === "DEVNET"
-                    ? "rgba(171,159,242,0.18)"
-                    : "rgba(16,185,129,0.18)",
+                    ? "rgba(171,159,242,0.2)"
+                    : "rgba(16,185,129,0.2)",
                 border:
                   network === "DEVNET"
                     ? "1px solid rgba(171,159,242,0.5)"
@@ -102,20 +110,19 @@ export async function GET(req: NextRequest) {
                 color: network === "DEVNET" ? "#D6CEFF" : "#6EE7B7",
                 fontSize: "14px",
                 fontWeight: 800,
-                letterSpacing: "0.08em",
               }}
             >
-              SOLANA {network}
+              {`SOLANA ${network}`}
             </div>
             <div
               style={{
+                display: "flex",
                 padding: "8px 18px",
                 borderRadius: "999px",
-                background: "#10B981",
+                backgroundColor: "#10B981",
                 color: "#06281E",
                 fontSize: "14px",
                 fontWeight: 900,
-                letterSpacing: "0.06em",
               }}
             >
               RUG-PROOF VERIFIED
@@ -127,9 +134,9 @@ export async function GET(req: NextRequest) {
         <div
           style={{
             display: "flex",
+            flexDirection: "row",
             alignItems: "center",
             gap: "28px",
-            marginTop: "10px",
           }}
         >
           {image ? (
@@ -149,7 +156,7 @@ export async function GET(req: NextRequest) {
                 width: "112px",
                 height: "112px",
                 borderRadius: "28px",
-                background: "linear-gradient(135deg, #6B5CE7, #AB9FF2)",
+                backgroundColor: "#6B5CE7",
                 display: "flex",
                 alignItems: "center",
                 justifyContent: "center",
@@ -162,50 +169,33 @@ export async function GET(req: NextRequest) {
             </div>
           )}
 
-          <div style={{ display: "flex", flexDirection: "column", gap: "8px" }}>
-            <div style={{ display: "flex", alignItems: "baseline", gap: "16px" }}>
-              <span
-                style={{
-                  fontSize: "52px",
-                  fontWeight: 900,
-                  letterSpacing: "-0.03em",
-                  lineHeight: 1.05,
-                }}
-              >
+          <div style={{ display: "flex", flexDirection: "column", gap: "10px" }}>
+            <div style={{ display: "flex", flexDirection: "row", alignItems: "center", gap: "16px" }}>
+              <div style={{ fontSize: "50px", fontWeight: 900, color: "#FFFFFF" }}>
                 {name}
-              </span>
-              <span
-                style={{
-                  fontSize: "30px",
-                  fontWeight: 800,
-                  color: "#AB9FF2",
-                }}
-              >
-                ${symbol}
-              </span>
+              </div>
+              <div style={{ fontSize: "30px", fontWeight: 800, color: "#AB9FF2" }}>
+                {`$${symbol}`}
+              </div>
             </div>
             <div
               style={{
                 display: "flex",
-                gap: "28px",
+                flexDirection: "row",
+                gap: "24px",
                 fontSize: "18px",
-                color: "rgba(255,255,255,0.72)",
+                color: "rgba(255,255,255,0.75)",
               }}
             >
-              <span>Fixed Supply: {supply}</span>
-              {mint ? <span>Mint: {shortAddr(mint, 8, 8)}</span> : null}
-              {sig ? <span>Tx: {shortAddr(sig, 6, 6)}</span> : null}
+              <div>{`Fixed Supply: ${supply}`}</div>
+              {mint ? <div>{`Mint: ${shortAddr(mint, 8, 8)}`}</div> : null}
+              {sig ? <div>{`Tx: ${shortAddr(sig, 6, 6)}`}</div> : null}
             </div>
           </div>
         </div>
 
-        {/* Guarantees Grid */}
-        <div
-          style={{
-            display: "flex",
-            gap: "16px",
-          }}
-        >
+        {/* Guarantees Row */}
+        <div style={{ display: "flex", flexDirection: "row", gap: "16px", width: "100%" }}>
           {[
             "Mint Authority Revoked",
             "Freeze Authority Disabled",
@@ -217,21 +207,28 @@ export async function GET(req: NextRequest) {
               style={{
                 flex: 1,
                 display: "flex",
+                flexDirection: "row",
                 alignItems: "center",
                 gap: "10px",
                 padding: "16px 18px",
                 borderRadius: "18px",
-                background: "rgba(255,255,255,0.06)",
-                border: "1px solid rgba(255,255,255,0.12)",
+                backgroundColor: "rgba(255,255,255,0.07)",
+                border: "1px solid rgba(255,255,255,0.14)",
                 fontSize: "15px",
                 fontWeight: 700,
                 color: "#E8E4FF",
               }}
             >
-              <span style={{ color: "#34D399", fontSize: "18px", fontWeight: 900 }}>
-                ✓
-              </span>
-              <span>{label}</span>
+              <svg width="18" height="18" viewBox="0 0 24 24" fill="none">
+                <path
+                  d="M20 6L9 17L4 12"
+                  stroke="#34D399"
+                  strokeWidth="3"
+                  strokeLinecap="round"
+                  strokeLinejoin="round"
+                />
+              </svg>
+              <div>{label}</div>
             </div>
           ))}
         </div>
@@ -240,6 +237,7 @@ export async function GET(req: NextRequest) {
         <div
           style={{
             display: "flex",
+            flexDirection: "row",
             alignItems: "center",
             justifyContent: "space-between",
             borderTop: "1px solid rgba(255,255,255,0.12)",
@@ -248,13 +246,13 @@ export async function GET(req: NextRequest) {
             color: "rgba(255,255,255,0.55)",
           }}
         >
-          <span>mintcheck-solana.vercel.app/launch</span>
-          <span style={{ color: "#AB9FF2", fontWeight: 700 }}>
-            Verify live at /check/{mint ? shortAddr(mint, 6, 6) : "mint"}
-          </span>
+          <div>mintcheck-solana.vercel.app/launch</div>
+          <div style={{ color: "#AB9FF2", fontWeight: 700 }}>
+            {`Verify live at /check/${mint ? shortAddr(mint, 6, 6) : "mint"}`}
+          </div>
         </div>
       </div>
     ),
-    { width: 1200, height: 630 }
+    { width: 1200, height: 630, headers }
   );
 }

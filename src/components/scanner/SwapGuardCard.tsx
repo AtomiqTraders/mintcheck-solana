@@ -184,7 +184,7 @@ export default function SwapGuardCard({
         }
       : data?.status === "WATCH"
         ? {
-            cls: "bg-amber-500/15 text-amber-800",
+            cls: "bg-amber-500/15 text-amber-800 break-words [overflow-wrap:anywhere] overflow-hidden",
             label: "SPREAD WATCH",
             icon: <AlertTriangle className="h-3 w-3" />,
           }
@@ -300,7 +300,7 @@ export default function SwapGuardCard({
           <div className="h-10 animate-pulse rounded-2xl bg-[#F5F2FF]" />
         </div>
       ) : error ? (
-        <div className="rounded-2xl bg-amber-500/10 p-3 text-xs font-semibold text-amber-900">
+        <div className="rounded-2xl bg-amber-500/10 p-3 text-xs font-semibold text-amber-900 break-words [overflow-wrap:anywhere] overflow-hidden">
           {error}
         </div>
       ) : data ? (
@@ -405,7 +405,7 @@ export default function SwapGuardCard({
                 (data.transferFeePct ?? 0) >= 5
                   ? "bg-rose-500/12 text-rose-800"
                   : (data.roundTripLossPct ?? 0) >= 4 || (data.transferFeePct ?? 0) >= 1
-                    ? "bg-amber-500/12 text-amber-900"
+                    ? "bg-amber-500/12 text-amber-900 break-words [overflow-wrap:anywhere] overflow-hidden"
                     : "bg-emerald-500/10 text-emerald-800"
               }`}
             >
