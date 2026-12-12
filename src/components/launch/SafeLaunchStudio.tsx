@@ -612,20 +612,7 @@ export default function SafeLaunchStudio({
         {/* Network + In-App Wallet Bar */}
         <div className="mb-4 flex flex-wrap items-center justify-between gap-2 rounded-3xl border border-black/5 bg-white p-3.5 shadow-[0_12px_36px_-18px_rgba(20,20,22,0.12)]">
           <div className="flex rounded-full bg-[#F5F2FF] p-1 text-[11px] font-extrabold">
-            
-            <div className="flex items-start gap-2.5 rounded-2xl border border-[#6B5CE7]/20 bg-[#F5F2FF]/80 p-3 text-xs text-[#141416]">
-              <Droplets className="mt-0.5 h-4 w-4 shrink-0 text-[#6B5CE7]" />
-              <div>
-                <span className="font-extrabold">Liquidity (LP) can be added right after launch.</span>{" "}
-                <span className="text-black/65">
-                  First mint your rug-proof token here—once deployed, use the{" "}
-                  <strong className="text-[#141416]">Add LP</strong> button on your launch card or the{" "}
-                  <strong className="text-[#141416]">Coins</strong> tab to create a Raydium or Meteora pool.
-                </span>
-              </div>
-            </div>
-
-            <button
+<button
               type="button"
               onClick={() => setNetwork("mainnet-beta")}
               className={`rounded-full px-3 py-1 transition ${
@@ -1159,6 +1146,19 @@ export default function SafeLaunchStudio({
               <span>{error}</span>
             </div>
           )}
+
+          
+          <div className="flex items-start gap-2.5 rounded-2xl border border-[#6B5CE7]/20 bg-[#F5F2FF]/80 p-3 text-xs text-[#141416]">
+            <Droplets className="mt-0.5 h-4 w-4 shrink-0 text-[#6B5CE7]" />
+            <div>
+              <span className="font-extrabold">Liquidity (LP) can be added right after launch.</span>{" "}
+              <span className="text-black/65">
+                First mint your rug-proof token here—once deployed, use the{" "}
+                <strong className="text-[#141416]">Add LP</strong> button on your launch card or the{" "}
+                <strong className="text-[#141416]">Coins</strong> tab to create a Raydium or Meteora pool.
+              </span>
+            </div>
+          </div>
 
           <button
             type="submit"
