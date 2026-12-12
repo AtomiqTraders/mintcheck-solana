@@ -1,7 +1,6 @@
 import type { Metadata } from "next";
 import { Suspense } from "react";
 import VetoScanner from "@/components/scanner/VetoScanner";
-import { HolderClusterCard } from "@/components/scanner/HolderClusterCard";
 
 
 export async function generateMetadata({

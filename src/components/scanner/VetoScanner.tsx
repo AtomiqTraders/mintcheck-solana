@@ -32,6 +32,7 @@ import SwapBriefCard from "@/components/scanner/SwapBriefCard";
 import TickerSearchDropdown from "@/components/scanner/TickerSearchDropdown";
 import WatchlistBar from "@/components/scanner/WatchlistBar";
 import type { MintCheckReport, TrendingTokenItem } from "@/lib/types";
+import { HolderClusterCard } from "@/components/scanner/HolderClusterCard";
 
 const QUICK = [
   { symbol: "JUP", mint: "JUPyiwrYJFskUPiHa7hkeR8VUtAeFoSYbKedZNsDvCN" },
