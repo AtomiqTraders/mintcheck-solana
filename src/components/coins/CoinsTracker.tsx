@@ -2,6 +2,7 @@
 
 
 import { LiquidityPoolModal } from "@/components/launch/LiquidityPoolModal";
+import { EmbedBadgeModal } from "@/components/launch/EmbedBadgeModal";
 import type { LaunchMarketStat } from "@/app/api/launches/market/route";
 import React, { useEffect, useState } from "react";
 import Link from "next/link";
@@ -17,7 +18,7 @@ import {
   RefreshCw,
   X,
   Save,
-  Droplets } from "lucide-react";
+  Droplets , Code2 } from "lucide-react";
 import { VetoWordmark } from "@/components/VetoLogo";
 import { VetoNavTabs } from "@/components/VetoNavTabs";
 
@@ -51,6 +52,7 @@ export default function CoinsTracker() {
   const [netFilter, setNetFilter] = useState<"all" | "mainnet-beta" | "devnet">("all");
   const [launches, setLaunches] = useState<TrackedLaunch[]>([]);
   const [lpCoin, setLpCoin] = useState<{ mint: string; symbol: string; name: string; network?: string } | null>(null);
+  const [badgeCoin, setBadgeCoin] = useState<{ mint: string; symbol: string; name: string } | null>(null);
   const [markets, setMarkets] = useState<Record<string, LaunchMarketStat>>({});
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
@@ -514,6 +516,20 @@ export default function CoinsTracker() {
                           <span>𝕏</span>
                           Share
                         </a>
+                        <button
+                          type="button"
+                          onClick={() =>
+                            setBadgeCoin({
+                              mint: coin.mintAddress,
+                              symbol: coin.symbol,
+                              name: coin.name,
+                            })
+                          }
+                          className="inline-flex items-center gap-1 rounded-full border border-black/10 bg-white px-3 py-1.5 text-xs font-extrabold text-[#141416] transition hover:border-[#6B5CE7] hover:text-[#6B5CE7]"
+                        >
+                          <Code2 className="h-3.5 w-3.5" />
+                          Badge
+                        </button>
                     <a
                       href={solscanUrl}
                       target="_blank"
@@ -552,6 +568,13 @@ export default function CoinsTracker() {
         symbol={lpCoin?.symbol || ""}
         name={lpCoin?.name || ""}
         network={lpCoin?.network}
+      />
+      <EmbedBadgeModal
+        open={Boolean(badgeCoin)}
+        onClose={() => setBadgeCoin(null)}
+        mint={badgeCoin?.mint || ""}
+        symbol={badgeCoin?.symbol || ""}
+        name={badgeCoin?.name || ""}
       />
     </div>
   );
