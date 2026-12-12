@@ -1,7 +1,6 @@
 import { ImageResponse } from "next/og";
 import { NextRequest } from "next/server";
 
-export const runtime = "edge";
 
 function shortAddr(s: string, head = 6, tail = 6) {
   if (!s || s.length <= head + tail + 3) return s || "—";
