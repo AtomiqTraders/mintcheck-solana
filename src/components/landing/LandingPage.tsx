@@ -141,6 +141,7 @@ export default function LandingPage() {
             <Link href="/wallet" className="transition hover:text-[#141416]">
               Wallet X-Ray
             </Link>
+            <Link href="/coins" className="transition hover:text-[#141416]">Coins</Link>
             <Link href="/launch" className="transition hover:text-[#141416]">
               Safe Launch
             </Link>

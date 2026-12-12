@@ -13,11 +13,12 @@ export function isValidSolanaAddress(address: string): boolean {
 }
 
 export async function inspectSolanaMint(
-  mintAddress: string
+  mintAddress: string,
+  rpcUrlOverride?: string
 ): Promise<SolanaAuthorityReport> {
-  const rpcUrl = process.env.SOLANA_RPC_URL || DEFAULT_RPC;
+  const rpcUrl = rpcUrlOverride || process.env.SOLANA_RPC_URL || DEFAULT_RPC;
   const checkedAt = new Date().toISOString();
-  const safeRpcLabel = rpcUrl.includes("mainnet-beta.solana.com")
+  const safeRpcLabel = rpcUrl.includes("devnet.solana.com") ? "Solana Devnet RPC (getParsedAccountInfo)" : rpcUrl.includes("mainnet-beta.solana.com")
     ? "Solana Mainnet RPC (getParsedAccountInfo)"
     : "Custom Solana RPC (getParsedAccountInfo)";
 

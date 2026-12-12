@@ -223,6 +223,10 @@ export default function VetoScanner({ initialMint }: { initialMint?: string }) {
               Wallet
             </Link>
             <Link
+              href="/coins"
+              className="rounded-full px-1.5 py-1 text-black/55 transition hover:text-[#141416] sm:px-2.5"
+            >Coins</Link>
+            <Link
               href="/launch"
               className="rounded-full px-1.5 py-1 text-black/55 transition hover:text-[#141416] sm:px-2.5"
             >
