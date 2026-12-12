@@ -25,6 +25,7 @@ import { ScrollProgressBar } from "@/components/MotionPrimitives";
 import HeroPreview from "@/components/landing/HeroPreview";
 import InstallAppButton from "@/components/landing/InstallAppButton";
 import TickerSearchDropdown from "@/components/scanner/TickerSearchDropdown";
+import { VetoSocialLinks } from "@/components/VetoSocialLinks";
 
 const HERO_QUICK = [
   { label: "$PIPPIN", mint: "Dfh5DzRgSvvCFDoYc2ciTkMrbDfRKybA4SoFbPmApump" },
@@ -142,17 +143,17 @@ export default function LandingPage() {
               Wallet X-Ray
             </Link>
             <Link href="/coins" className="transition hover:text-[#141416]">Coins</Link>
-            <Link href="/launch" className="transition hover:text-[#141416]">
-              Safe Launch
+            <Link href="/app" className="transition hover:text-[#141416]">
+              Launch App
             </Link>
           </nav>
 
           <motion.div whileTap={{ scale: 0.95 }}>
             <Link
-              href="/launch"
+              href="/app"
               className="inline-flex items-center gap-1.5 rounded-full bg-[#141416] px-4 py-2 text-xs font-extrabold text-white transition hover:bg-black"
             >
-              Safe Launch
+              Launch App
               <ArrowRight className="h-3.5 w-3.5 text-[#AB9FF2]" />
             </Link>
           </motion.div>
@@ -274,6 +275,9 @@ export default function LandingPage() {
             Compare Tokens
           </Link>
         </div>
+          <div className="mt-4">
+            <VetoSocialLinks />
+          </div>
 
         <InstallAppButton variant="hero" />
 
@@ -401,10 +405,10 @@ export default function LandingPage() {
               <InstallAppButton variant="cta" />
               <motion.div whileTap={{ scale: 0.95 }}>
                 <Link
-                  href="/launch"
+                  href="/app"
                   className="inline-flex items-center gap-1.5 rounded-full bg-white px-6 py-3.5 text-sm font-extrabold text-[#141416] transition hover:bg-[#F5F2FF]"
                 >
-                  Open Safe Launch
+                  Open Launch App
                   <TrendingUp className="h-4 w-4" />
                 </Link>
               </motion.div>
