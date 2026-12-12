@@ -775,6 +775,17 @@ export default function SafeLaunchStudio({
                       Add LP
                     </button>
                     <a
+                      href={`https://x.com/intent/tweet?text=${encodeURIComponent(
+                        `Just launched ${symbol.trim().toUpperCase()} (${name.trim()}) via Veto Safe Launch!\n\nMint Authority: Revoked\nFreeze Authority: Disabled\nImmutable Metadata\n\nLive audit: https://mintcheck-solana.vercel.app/check/${result?.mintAddress || ""}`
+                      )}`}
+                      target="_blank"
+                      rel="noreferrer"
+                      className="inline-flex items-center justify-center gap-1.5 rounded-full bg-[#141416] px-4 py-2 text-xs font-extrabold text-white transition hover:bg-black"
+                    >
+                      <span>𝕏</span>
+                      Share Launch
+                    </a>
+                    <a
                       href={`/check/${encodeURIComponent(String(result.mintAddress || ""))}`}
                       className="inline-flex items-center justify-center gap-1.5 rounded-full bg-[#6B5CE7] px-4 py-2.5 text-xs font-extrabold text-white transition hover:bg-[#5848D6]"
                     >

@@ -503,6 +503,17 @@ export default function CoinsTracker() {
                           <Droplets className="h-3.5 w-3.5" />
                           Add LP
                         </button>
+                        <a
+                          href={`https://x.com/intent/tweet?text=${encodeURIComponent(
+                            `Just launched ${coin.symbol} (${coin.name}) via Veto Safe Launch!\n\nMint Authority: Revoked\nFreeze Authority: Disabled\nImmutable Metadata\n\nLive audit: https://mintcheck-solana.vercel.app/check/${coin.mintAddress}`
+                          )}`}
+                          target="_blank"
+                          rel="noreferrer"
+                          className="inline-flex items-center gap-1 rounded-full border border-black/10 bg-white px-3 py-1.5 text-xs font-extrabold text-[#141416] transition hover:border-black"
+                        >
+                          <span>𝕏</span>
+                          Share
+                        </a>
                     <a
                       href={solscanUrl}
                       target="_blank"
