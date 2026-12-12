@@ -3,6 +3,7 @@ import PwaRegister from "@/components/PwaRegister";
 import ThemeToggle from "@/components/ThemeToggle";
 import { Plus_Jakarta_Sans, JetBrains_Mono } from "next/font/google";
 import "./globals.css";
+import { VetoGlobalHeader } from "@/components/VetoGlobalHeader";
 
 const jakarta = Plus_Jakarta_Sans({
   subsets: ["latin"],
@@ -73,6 +74,7 @@ export default function RootLayout({
       </head>
       <body className="min-h-screen bg-[#F5F2FF] font-sans text-[#141416] antialiased selection:bg-[#AB9FF2]/40">
         <PwaRegister />
+        <VetoGlobalHeader />
         {children}
         <ThemeToggle />
       </body>

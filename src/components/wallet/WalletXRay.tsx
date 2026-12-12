@@ -400,12 +400,7 @@ export default function WalletXRay({
     <div className="min-h-screen bg-[#F5F2FF] text-[#141416]">
       <ScrollProgressBar />
       <div className="mx-auto flex min-h-screen max-w-xl flex-col px-4 py-5 sm:px-6">
-        <header className="relative mb-5 flex items-center justify-between gap-2 rounded-full border border-black/5 bg-white/85 px-4 py-2.5 shadow-sm backdrop-blur-md gap-2 z-50">
-          <Link href="/" aria-label="Veto home">
-            <VetoWordmark />
-          </Link>
-          <VetoNavTabs active="wallet" />
-        </header>
+        
 
         <div className="mb-4 px-1">
           <div className="mb-1 inline-flex items-center gap-1.5 text-[11px] font-extrabold tracking-wide text-[#6B5CE7] uppercase">

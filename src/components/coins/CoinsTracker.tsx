@@ -151,13 +151,7 @@ export default function CoinsTracker() {
     <div className="min-h-screen bg-[#F5F2FF] pb-20 text-[#141416]">
       {/* Floating Header Nav */}
       <div className="sticky top-3 z-40 mx-auto max-w-2xl px-3">
-        <header className="relative flex items-center justify-between gap-2 rounded-full border border-black/5 bg-white/90 px-3.5 py-2 shadow-sm backdrop-blur-md gap-2 z-50">
-          <Link href="/" aria-label="Veto home">
-            <VetoWordmark />
-          </Link>
-
-          <VetoNavTabs active="coins" />
-        </header>
+        
       </div>
 
       <main className="mx-auto max-w-2xl px-4 pt-8">
