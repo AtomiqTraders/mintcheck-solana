@@ -18,6 +18,7 @@ import {
   Zap,
 } from "lucide-react";
 import { VetoWordmark } from "@/components/VetoLogo";
+import { VetoNavTabs } from "@/components/VetoNavTabs";
 import { AnimatedNumber, ScrollProgressBar } from "@/components/MotionPrimitives";
 import ScanLoader from "@/components/scanner/ScanLoader";
 import type { TokenSearchResult } from "@/app/api/search/route";
@@ -354,7 +355,7 @@ export default function TokenCompare({
       <ScrollProgressBar />
       <div className="mx-auto flex min-h-screen max-w-xl flex-col px-4 py-5 sm:px-6">
         {/* Top Floating Nav */}
-        <header className="mb-5 flex items-center justify-between rounded-full border border-black/5 bg-white/85 px-4 py-2.5 shadow-sm backdrop-blur-md gap-2">
+        <header className="mb-5 flex flex-col gap-2 sm:flex-row sm:items-center sm:justify-between rounded-3xl sm:rounded-full border border-black/5 bg-white/85 px-4 py-2.5 shadow-sm backdrop-blur-md gap-2">
           <Link href="/" aria-label="Veto home">
             <VetoWordmark />
           </Link>
