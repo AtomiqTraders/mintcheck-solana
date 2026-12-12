@@ -582,6 +582,8 @@ export default function VetoScanner({ initialMint }: { initialMint?: string }) {
 
             {/* LP Lock / Burn & Deployer Audit */}
             <DeployerLpCard mint={report.mint} symbol={report.token.symbol} />
+            {/* Dev Wallet & Holder Cluster Check */}
+            <HolderClusterCard mint={report.mint} />
 
             {/* Segmented Audit / Holders / Receipts */}
             <AuditTabs report={report} />

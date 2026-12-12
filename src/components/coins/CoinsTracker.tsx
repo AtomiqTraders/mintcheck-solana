@@ -490,6 +490,8 @@ export default function CoinsTracker() {
                       <Award className="h-3.5 w-3.5" />
                       Certificate
                     </a>
+                        {coin.isOwner && (
+                          <>
                         <button
                           type="button"
                           onClick={() =>
@@ -530,6 +532,8 @@ export default function CoinsTracker() {
                           <Code2 className="h-3.5 w-3.5" />
                           Badge
                         </button>
+                          </>
+                        )}
                     <a
                       href={solscanUrl}
                       target="_blank"
