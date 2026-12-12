@@ -185,6 +185,7 @@ export default function SafeLaunchStudio({
   const [walletMode, setWalletMode] = useState<"injected" | "mwa" | null>(null);
   const [walletLabel, setWalletLabel] = useState<string>("Wallet");
   const [mwaAuthToken, setMwaAuthToken] = useState<string | null>(null);
+  const [mwaAuthChain, setMwaAuthChain] = useState<string | null>(null);
   const [hasInjected, setHasInjected] = useState(false);
   const [canUseMwa, setCanUseMwa] = useState(false);
   const [connecting, setConnecting] = useState(false);
@@ -253,6 +254,53 @@ export default function SafeLaunchStudio({
     setUploadError(null);
   };
 
+
+  const WALLET_SESSION_KEY = "veto_launch_wallet_v1";
+
+  const saveWalletSession = (session: {
+    addr: string;
+    mode: "injected" | "mwa";
+    label: string;
+    authToken: string | null;
+    authChain: string | null;
+    network: "mainnet-beta" | "devnet";
+  }) => {
+    try {
+      window.localStorage.setItem(WALLET_SESSION_KEY, JSON.stringify(session));
+    } catch {}
+  };
+
+  const clearWalletSession = () => {
+    try {
+      window.localStorage.removeItem(WALLET_SESSION_KEY);
+    } catch {}
+  };
+
+  useEffect(() => {
+    try {
+      const raw = window.localStorage.getItem(WALLET_SESSION_KEY);
+      if (!raw) return;
+      const saved = JSON.parse(raw) as {
+        addr?: string;
+        mode?: "injected" | "mwa";
+        label?: string;
+        authToken?: string | null;
+        authChain?: string | null;
+        network?: "mainnet-beta" | "devnet";
+      };
+      if (saved.network === "devnet" || saved.network === "mainnet-beta") {
+        setNetwork(saved.network);
+      }
+      if (saved.addr && (saved.mode === "injected" || saved.mode === "mwa")) {
+        setWalletAddr(saved.addr);
+        setWalletMode(saved.mode);
+        setWalletLabel(saved.label || (saved.mode === "mwa" ? "Mobile Wallet" : "Wallet"));
+        setMwaAuthToken(saved.authToken || null);
+        setMwaAuthChain(saved.authChain || null);
+      }
+    } catch {}
+  }, []);
+
   const connectWallet = async () => {
     setError(null);
     const found = detectProvider();
@@ -267,6 +315,14 @@ export default function SafeLaunchStudio({
         setWalletAddr(addr);
         setWalletLabel(found.label);
         setWalletMode("injected");
+        saveWalletSession({
+          addr,
+          mode: "injected",
+          label: found.label,
+          authToken: null,
+          authChain: null,
+          network,
+        });
       } catch (e) {
         setError(e instanceof Error ? e.message : "Wallet connection canceled.");
       } finally {
@@ -300,6 +356,15 @@ export default function SafeLaunchStudio({
         setWalletLabel("Mobile Wallet");
         setWalletMode("mwa");
         setMwaAuthToken(auth.auth_token || null);
+        setMwaAuthChain(chain);
+        saveWalletSession({
+          addr: pubkey,
+          mode: "mwa",
+          label: "Mobile Wallet",
+          authToken: auth.auth_token || null,
+          authChain: chain,
+          network,
+        });
       } catch (e) {
         setError(
           e instanceof Error
@@ -326,6 +391,8 @@ export default function SafeLaunchStudio({
     setWalletAddr(null);
     setWalletMode(null);
     setMwaAuthToken(null);
+    setMwaAuthChain(null);
+    clearWalletSession();
   };
 
   const handleLaunch = async (e: React.FormEvent) => {
@@ -377,16 +444,35 @@ export default function SafeLaunchStudio({
         setStage("Approve Safe Launch in your Android wallet sheet...");
         const chain = network === "devnet" ? "solana:devnet" : "solana:mainnet";
         const signedBase64 = await transact(async (wallet) => {
-          const auth = await wallet.authorize({
-            chain,
-            identity: {
-              name: "Veto",
-              uri: window.location.origin,
-              icon: "/api/icon/192",
-            },
-            ...(mwaAuthToken ? { auth_token: mwaAuthToken } : {}),
+          const identity = {
+            name: "Veto",
+            uri: window.location.origin,
+            icon: "/api/icon/192",
+          };
+          const reusableToken =
+            mwaAuthToken && mwaAuthChain === chain ? mwaAuthToken : undefined;
+          let auth;
+          try {
+            auth = await wallet.authorize({
+              chain,
+              identity,
+              ...(reusableToken ? { auth_token: reusableToken } : {}),
+            });
+          } catch {
+            // Token expired or wrong cluster — re-authorize cleanly on target chain
+            auth = await wallet.authorize({ chain, identity });
+          }
+          const nextToken = auth.auth_token || null;
+          setMwaAuthToken(nextToken);
+          setMwaAuthChain(chain);
+          saveWalletSession({
+            addr: walletAddr,
+            mode: "mwa",
+            label: walletLabel,
+            authToken: nextToken,
+            authChain: chain,
+            network,
           });
-          setMwaAuthToken(auth.auth_token || null);
           const signedRes = await wallet.signTransactions({
             payloads: [prepJson.txBase64],
           });
