@@ -23,6 +23,14 @@ type LaunchRow = {
   created_at: string;
 };
 
+function getErrMsg(err: unknown, fallback: string): string {
+  if (err instanceof Error && err.message) return err.message;
+  if (err && typeof err === "object" && "message" in err && typeof (err as { message?: unknown }).message === "string") {
+    return (err as { message: string }).message;
+  }
+  return fallback;
+}
+
 function sanitizeUrl(raw: unknown, maxLen = 200): string | null {
   if (typeof raw !== "string") return null;
   const s = raw.trim().slice(0, maxLen);
@@ -113,7 +121,7 @@ export async function GET(req: NextRequest) {
     return NextResponse.json(
       {
         error:
-          err instanceof Error ? err.message : "Failed to load launches.",
+          getErrMsg(err, "Failed to load launches."),
       },
       { status: 500 }
     );
@@ -202,7 +210,7 @@ export async function POST(req: NextRequest) {
     return NextResponse.json(
       {
         error:
-          err instanceof Error ? err.message : "Failed to save launch to database.",
+          getErrMsg(err, "Failed to save launch to database."),
       },
       { status: 500 }
     );
@@ -276,7 +284,7 @@ export async function PATCH(req: NextRequest) {
     return NextResponse.json(
       {
         error:
-          err instanceof Error ? err.message : "Failed to update token details.",
+          getErrMsg(err, "Failed to update token details."),
       },
       { status: 500 }
     );

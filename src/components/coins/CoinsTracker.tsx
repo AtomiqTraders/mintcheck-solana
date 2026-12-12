@@ -150,12 +150,12 @@ export default function CoinsTracker() {
     <div className="min-h-screen bg-[#F5F2FF] pb-20 text-[#141416]">
       {/* Floating Header Nav */}
       <div className="sticky top-3 z-40 mx-auto max-w-2xl px-3">
-        <header className="flex items-center justify-between rounded-full border border-black/5 bg-white/90 px-3.5 py-2 shadow-sm backdrop-blur-md">
+        <header className="flex items-center justify-between rounded-full border border-black/5 bg-white/90 px-3.5 py-2 shadow-sm backdrop-blur-md gap-2">
           <Link href="/" aria-label="Veto home">
             <VetoWordmark />
           </Link>
 
-          <nav className="flex items-center gap-1 rounded-full bg-[#F5F2FF] p-1 text-[11px] font-extrabold text-black/60">
+          <nav className="flex items-center gap-1 rounded-full bg-[#F5F2FF] p-1 text-[11px] font-extrabold text-black/60 min-w-0 max-w-full overflow-x-auto whitespace-nowrap">
             <Link href="/app" className="rounded-full px-2.5 py-1 hover:text-[#141416]">
               Token
             </Link>

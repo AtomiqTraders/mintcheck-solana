@@ -399,7 +399,7 @@ export default function WalletXRay({
     <div className="min-h-screen bg-[#F5F2FF] text-[#141416]">
       <ScrollProgressBar />
       <div className="mx-auto flex min-h-screen max-w-xl flex-col px-4 py-5 sm:px-6">
-        <header className="mb-5 flex items-center justify-between rounded-full border border-black/5 bg-white/85 px-4 py-2.5 shadow-sm backdrop-blur-md">
+        <header className="mb-5 flex items-center justify-between rounded-full border border-black/5 bg-white/85 px-4 py-2.5 shadow-sm backdrop-blur-md gap-2">
           <Link href="/" aria-label="Veto home">
             <VetoWordmark />
           </Link>
